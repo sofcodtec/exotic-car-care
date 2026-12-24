@@ -1,0 +1,75 @@
+/* Public website motion only. CSS defaults remain fully visible without JS. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ecc-scroll-reveal {
+    from { opacity:0; translate:0 22px; }
+    to { opacity:1; translate:0 0; }
+  }
+  @keyframes ecc-hero-enter {
+    from { opacity:.15; translate:0 13px; }
+    to { opacity:1; translate:0 0; }
+  }
+  @keyframes ecc-hero-image {
+    from { opacity:.25; }
+    to { opacity:1; }
+  }
+  @keyframes ecc-faq-answer {
+    from { opacity:0; translate:0 -5px; }
+    to { opacity:1; translate:0 0; }
+  }
+  .af [data-ecc-reveal="pending"] { opacity:0; translate:0 22px; pointer-events:none; }
+  .af [data-ecc-reveal="shown"] {
+    animation:ecc-scroll-reveal .64s cubic-bezier(.18,.7,.26,1) var(--ecc-reveal-delay,0ms) backwards;
+  }
+  .af [data-ecc-reveal="visible"],
+  .af [data-ecc-reveal]:focus-visible,
+  .af [data-ecc-reveal]:has(:focus-visible) {
+    opacity:1; translate:none; animation:none; pointer-events:auto;
+  }
+  .af :is(.af-hero,.sd-hero)>:is(img,.af-photo) {
+    animation:ecc-hero-image .85s ease-out backwards;
+  }
+  .af .af-hero .af-wrap > :is(sup,h1,p,.af-buttons),
+  .af .sd-hero .sd-crumb,
+  .af .sd-herocopy > * {
+    animation:ecc-hero-enter .68s cubic-bezier(.2,.72,.24,1) backwards;
+  }
+  .af .af-hero .af-wrap > h1, .af .sd-herocopy > h1 { animation-delay:.08s; }
+  .af .af-hero .af-wrap > p, .af .sd-herocopy > p { animation-delay:.17s; }
+  .af .af-hero .af-wrap > .af-buttons, .af .sd-herocopy > .sd-actions { animation-delay:.25s; }
+  .af .sd-herocopy .sd-tagline { animation-delay:.13s; }
+
+  .af :is(.af-cards > a,.af-cards > button,.af-plans > article,.ecc-grid > article,.sd-related-grid > a,.sd-steps > article,.af-contacts > article) {
+    transition:transform .26s cubic-bezier(.2,.7,.2,1),box-shadow .26s,border-color .2s;
+  }
+  .af :is(.af-cards,.sd-related-grid,.ecc-grid) :is(img,.af-photo),
+  .af :is(.sd-overview-photo,.af-split .af-photo) img {
+    transition:transform .45s cubic-bezier(.2,.65,.24,1),filter .3s ease;
+  }
+  .af :is(.af-menu,.ecc-drop > button,.vehicle-tabs button,.review-arrows button) {
+    transition:background-color .2s,color .2s,transform .2s;
+  }
+  .af .ecc-drop .material-symbols-outlined:last-child { transition:transform .24s; }
+  .af nav a,.af footer a,.af footer button { transition:color .2s,border-color .2s; }
+  .af .common-questions details[open] > p { animation:ecc-faq-answer .3s ease-out; }
+  .af .common-questions summary::after { transition:transform .22s; }
+  .af .common-questions details[open] summary::after { transform:rotate(180deg); }
+  @media (hover:hover) {
+    .af :is(.af-cards > a,.af-cards > button,.af-plans > article,.ecc-grid > article,.sd-related-grid > a,.sd-steps > article,.af-contacts > article):hover {
+      transform:translateY(-4px); box-shadow:0 12px 26px #13120e16; border-color:color-mix(in srgb,var(--brand) 55%,transparent);
+    }
+    .af :is(.af-cards > a,.af-cards > button,.sd-related-grid > a,.ecc-grid > article):hover > :is(img,.af-photo),
+    .af :is(.sd-overview-photo,.af-split .af-photo):hover img {
+      transform:scale(1.045); filter:saturate(1.06);
+    }
+    .af .af-cards > a > div:last-child { position:relative; }
+    .af .sd-related-grid > a > div,.af .ecc-grid > article > div { position:relative; background:inherit; }
+    .af .common-questions summary:hover { color:color-mix(in srgb,var(--brand) 55%,#171717); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af [data-ecc-reveal] { opacity:1; translate:none; animation:none; pointer-events:auto; }
+  .af *, .af *::before, .af *::after { animation-duration:0s !important; animation-delay:0s !important; transition-duration:0s !important; scroll-behavior:auto !important; }
+}
+@media print {
+  .af [data-ecc-reveal] { opacity:1 !important; translate:none !important; animation:none !important; }
+}

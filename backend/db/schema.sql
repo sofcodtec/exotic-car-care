@@ -1,0 +1,58 @@
+-- Local PostgreSQL schema. All tables start empty except the bootstrap staff account.
+CREATE TABLE IF NOT EXISTS users(email text PRIMARY KEY,salt text NOT NULL,hash bytea NOT NULL,admin boolean NOT NULL,data jsonb);
+CREATE TABLE IF NOT EXISTS sessions(id text PRIMARY KEY,email text REFERENCES users ON DELETE CASCADE,expires bigint NOT NULL);
+CREATE TABLE IF NOT EXISTS settings(id int PRIMARY KEY,theme jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS messages(id serial PRIMARY KEY,body jsonb NOT NULL,created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS media(name text PRIMARY KEY,bytes bytea NOT NULL,ready boolean NOT NULL,created timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS limits(ip text PRIMARY KEY,hits int,until_at timestamptz);
+CREATE TABLE IF NOT EXISTS records(kind text,id uuid,body jsonb,revision integer default 1,updated timestamptz default now(),PRIMARY KEY(kind,id));
+
+-- Multi-store access migration. Existing records remain attached to the Main store.
+CREATE TABLE IF NOT EXISTS stores(
+  id text PRIMARY KEY, name text NOT NULL, address text NOT NULL DEFAULT '',
+  created timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO stores(id,name,address) VALUES('main','Main Store','') ON CONFLICT DO NOTHING;
+CREATE UNIQUE INDEX IF NOT EXISTS stores_unique_name ON stores(lower(name));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS store_id text REFERENCES stores(id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
+UPDATE users SET role = CASE WHEN admin THEN 'super_admin' ELSE 'client' END WHERE role IS NULL;
+UPDATE users SET store_id='main' WHERE store_id IS NULL AND role<>'super_admin';
+UPDATE users SET name=COALESCE(data->'profile'->>'name',email) WHERE name IS NULL;
+ALTER TABLE users ALTER COLUMN role SET NOT NULL;
+ALTER TABLE users ALTER COLUMN name SET NOT NULL;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS store_id text REFERENCES stores(id);
+UPDATE sessions SET store_id = COALESCE(users.store_id,'main') FROM users
+  WHERE sessions.email=users.email AND sessions.store_id IS NULL;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS store_id text NOT NULL DEFAULT 'main' REFERENCES stores(id);
+ALTER TABLE records ADD COLUMN IF NOT EXISTS store_id text NOT NULL DEFAULT 'main' REFERENCES stores(id);
+CREATE INDEX IF NOT EXISTS users_store_idx ON users(store_id,role);
+CREATE INDEX IF NOT EXISTS messages_store_idx ON messages(store_id);
+CREATE INDEX IF NOT EXISTS records_store_idx ON records(store_id,kind);
+CREATE TABLE IF NOT EXISTS password_resets(
+  email text PRIMARY KEY REFERENCES users(email) ON DELETE CASCADE,
+  requested timestamptz NOT NULL DEFAULT now(),
+  token_hash text,
+  expires timestamptz
+);
+-- Guard the role/store relationship even for direct SQL writes.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='users'::regclass AND conname='ecc_role_store_check') THEN
+    ALTER TABLE users ADD CONSTRAINT ecc_role_store_check CHECK (
+      (role='super_admin' AND admin AND store_id IS NULL) OR
+      (role IN ('store_admin','staff') AND admin AND store_id IS NOT NULL) OR
+      (role='client' AND NOT admin AND store_id IS NOT NULL)
+    );
+  END IF;
+END $$;
+
+-- Each administrator has independent, persistent read history for each store.
+CREATE TABLE IF NOT EXISTS notification_reads (
+  email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  store_id text NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  notification_id text NOT NULL,
+  read_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(email,store_id,notification_id)
+);

@@ -1,0 +1,371 @@
+:root {
+  --brand: #e1b34d;
+  --onbrand: #111;
+  --ink: #101012;
+  --surface: #f7f6f3;
+  --red: #d80d21;
+}
+.ecc-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 156px;
+  height: 70px;
+  flex-shrink: 0;
+  background: #080708;
+}
+.ecc-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+aside > .ecc-logo {
+  width: 100%;
+  height: 92px;
+  border-bottom: 2px solid var(--brand);
+}
+aside > .ecc-logo img {
+  width: 180px;
+}
+.af header,
+.af footer,
+.af-home footer,
+.af nav.open,
+.ecc-admin-head,
+.client .cl-top {
+  background: #080708;
+  color: white;
+}
+.af header,
+.client .cl-top,
+.ecc-admin-head {
+  border-bottom: 2px solid var(--brand);
+}
+.ecc-admin-head {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+}
+.af .af-bar {
+  font-size: clamp(12px, 0.88vw, 15px);
+}
+.af nav a[aria-current] {
+  border-color: var(--red);
+}
+.af .af-hero.light {
+  background: #0d0d0e;
+  color: white;
+}
+.af .af-hero sup {
+  color: var(--brand);
+}
+.af .af-hero sup:before {
+  content: "";
+  display: inline-block;
+  background: var(--red);
+  width: 24px;
+  height: 3px;
+  vertical-align: middle;
+  margin-right: 12px;
+  transform: skew(-35deg);
+}
+.af .af-hero > img {
+  mask-image: linear-gradient(90deg, transparent 30%, black 56%);
+}
+.af .af-hero .af-white {
+  color: white;
+  background: #151516cc;
+  border: 1px solid #ffffff88;
+}
+
+.af .af-banner em,
+.af .af-plans em,
+.af .af-auth > div > a,
+.af .af-split em,
+.af .af-reviews em {
+  color: color-mix(in srgb, var(--brand) 60%, black);
+}
+.af .af-home .af-foot,
+.af .af-foot {
+  overflow-wrap: anywhere;
+}
+.af .af-foot > .ecc-logo,
+.af .af-foot .ecc-logo {
+  width: 136px;
+  height: 60px;
+}
+.af .af-foot a[aria-current] {
+  color: var(--brand);
+}
+:where(.af) .af-photo {
+  position: relative;
+  overflow: hidden;
+}
+
+.ecc-notice {
+  background: var(--brand);
+  color: var(--onbrand);
+  font-weight: 700;
+  text-align: center;
+  padding: 8px 16px;
+  overflow-wrap: anywhere;
+}
+.client .cl-top {
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.client .cl-top > .cl-row {
+  padding: 4px 0;
+}
+.client .cl-top button,
+.client .cl-top nav a {
+  color: white;
+}
+.client .cl-top nav a[aria-current] {
+  color: var(--brand);
+  border-color: var(--red);
+}
+.client .cl-hero {
+  background: linear-gradient(
+    120deg,
+    #0d0d0d 34%,
+    #252324 57%,
+    color-mix(in srgb, var(--brand) 54%, black)
+  );
+  border-bottom: 3px solid var(--brand);
+}
+.client .cl-hero > div > span {
+  color: var(--brand);
+}
+.client:not(.dark .client) .cl-card :is(a, button:not(.cl-btn)),
+.client:not(.dark .client) footer a {
+  color: color-mix(in srgb, var(--brand) 56%, black);
+}
+.ecc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+.ecc-grid article {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.ecc-grid article > div {
+  padding: 20px;
+}
+.ecc-grid article h3 {
+  margin: 10px 0;
+}
+.ecc-grid :is(img, video),
+.ecc-editor :is(img, video) {
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: contain;
+  background: #0b0a0b;
+  border-radius: 12px;
+}
+.ecc-gallery select {
+  width: auto;
+}
+.ecc-editor {
+  margin: 18px 0 24px;
+  padding: 0 24px 24px;
+  border-radius: 16px;
+  background: white;
+  color: #151515;
+  box-shadow: 0 4px 16px #0001;
+}
+.dark .ecc-editor {
+  background: #191919;
+  color: #fafafa;
+}
+.ecc-editor fieldset {
+  min-width: 0;
+}
+.ecc-editor h2,
+.ecc-editor summary {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.ecc-editor details {
+  border-top: 1px solid #8885;
+  margin-top: 18px;
+  padding-top: 6px;
+}
+.ecc-editor summary {
+  cursor: pointer;
+}
+.ecc-editor article,
+.ecc-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  padding: 14px 0;
+}
+.ecc-editor article {
+  border-top: 1px solid #8885;
+}
+.ecc-editor label {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+  margin-top: 10px;
+}
+.ecc-editor input:not([type="checkbox"]),
+.ecc-editor textarea {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid #86868680;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  color: inherit;
+  font-weight: 400;
+}
+.ecc-editor button {
+  border: 1px solid #8886;
+  padding: 9px 16px;
+  border-radius: 9px;
+  margin: 12px 0;
+  font-weight: 500;
+}
+.ecc-editor button:hover {
+  border-color: var(--brand);
+}
+.ecc-editor .ecc-primary {
+  background: var(--brand);
+  color: var(--onbrand);
+}
+.ecc-save {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid #8884;
+  border-radius: 14px;
+}
+.ecc-save a {
+  margin-left: auto;
+}
+@media (max-width: 1240px) {
+  .af .af-bar {
+    width: 97%;
+    gap: 9px;
+  }
+  .af .af-bar nav {
+    gap: 10px;
+  }
+  .af .af-bar .af-buttons {
+    gap: 8px;
+  }
+  .af .af-bar .af-btn {
+    padding: 10px 12px;
+  }
+  .ecc-logo {
+    width: 130px;
+    height: 60px;
+  }
+}
+@media (max-width: 800px) {
+  .af .af-bar {
+    width: 93%;
+  }
+  .af .af-hero > img {
+    mask-image: linear-gradient(transparent, black 20%);
+  }
+  .ecc-fields,
+  .ecc-editor article,
+  .ecc-grid {
+    grid-template-columns: 1fr;
+  }
+  .ecc-editor {
+    padding: 0 14px 16px;
+  }
+  .ecc-save {
+    font-size: 13px;
+  }
+  .client .ecc-logo {
+    width: 110px;
+    height: 54px;
+  }
+  .client .cl-top .cl-actions {
+    gap: 8px;
+  }
+  .af .af-foot .ecc-logo {
+    max-width: 100%;
+  }
+  .af .af-bar .af-buttons {
+    font-size: 11px;
+  }
+}
+
+.ecc-grid article {
+  position: relative;
+}
+.ecc-grid article img {
+  object-fit: cover;
+  border-radius: 0;
+}
+.ecc-grid article > .sample-tag {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: 14px;
+  left: 14px;
+  border-radius: 20px;
+  background: #101012df;
+  color: white;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.ecc-grid article sup {
+  color: color-mix(in srgb, var(--brand) 47%, black);
+  letter-spacing: 0.16em;
+}
+.ecc-gallery select {
+  max-width: 100%;
+}
+.af .branded-photo {
+  aspect-ratio: 2/1;
+}
+.af .branded-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.af .branded-mechanic,
+.af .branded-van {
+  aspect-ratio: 16/9;
+}
+.af .af-hero > .branded-van {
+  mask-image: linear-gradient(90deg, transparent, black 10%);
+}
+.af .af-hero > .branded-van img {
+  object-position: 12% center;
+}
+@media (max-width: 800px) {
+  .af .af-hero > .branded-van {
+    mask-image: linear-gradient(transparent, black 12%);
+  }
+}
+@media(min-width:801px){.af .af-hero>.branded-van{mask-image:linear-gradient(90deg,transparent,black 14%)}.af-hero:has(.branded-van) h1{text-shadow:0 1px 10px #10141688}}
+
+.ecc-editor .ecc-service-content {grid-column:1/-1; border-top:1px solid #8884; margin-top:5px; padding-top:16px;}
+.ecc-editor .ecc-service-content h2 {margin:0 0 5px;}
+.ecc-editor .ecc-service-content a {text-decoration:underline;}
+.ecc-service-images {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:12px 0;}
+.ecc-service-images img {margin-top:8px;object-fit:cover;}
+.ecc-service-content textarea {resize:vertical;}
+@media(max-width:720px){.ecc-service-images{grid-template-columns:1fr;}}

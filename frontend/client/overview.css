@@ -1,0 +1,460 @@
+.client {
+  font-family: Jakarta, Arial, sans-serif;
+  --subtle: color-mix(in srgb, var(--brand) 17%, var(--paper));
+  --link: color-mix(in srgb, var(--brand) 48%, var(--ink));
+}
+.client .cl-wrap {
+  width: min(1250px, 91%);
+}
+.client .cl-top .ecc-logo {
+  width: 145px;
+  height: 66px;
+}
+.client .cl-top nav a {
+  font-size: 13px;
+  font-weight: 650;
+  gap: 8px;
+}
+.client .cl-top nav .material-symbols-outlined {
+  font-size: 18px;
+}
+.client .cl-top .cl-actions {
+  gap: 22px;
+}
+.client .cl-top .cl-avatar {
+  background: var(--brand);
+  color: var(--onbrand);
+  font-weight: 800;
+  width: 36px;
+  height: 36px;
+}
+.client .cl-title {
+  padding: 30px 0 22px;
+}
+.client .cl-kicker,
+.g-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+.client .cl-kicker:before {
+  content: "";
+  width: 20px;
+  height: 3px;
+  background: var(--red);
+  transform: skew(-35deg);
+}
+.client h1,
+.client h2,
+.client h3 {
+  font-family: inherit;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+.client h1 {
+  line-height: 1.25;
+  margin-top: 5px;
+}
+.client .cl-btn {
+  font-weight: 750;
+  padding: 13px 20px;
+  gap: 9px;
+  border-radius: 100px;
+}
+.garage {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.g-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(330px, 1fr);
+  gap: 22px;
+}
+.garage a,
+.garage button {
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 750;
+}
+.garage a:hover,
+.garage button:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+.garage .material-symbols-outlined {
+  font-size: 18px;
+}
+.g-car,
+.g-next,
+.g-metrics,
+.g-services button {
+  border-radius: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 18px #19171605;
+  min-width: 0;
+}
+.g-car {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 30px 34px;
+  color: white;
+  border: none;
+  background: #111214;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 258px;
+}
+.g-car,
+.g-next {
+  flex-direction: column;
+  gap: 15px;
+}
+.g-car:before,
+.g-car:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+}
+.g-car:before {
+  background: url(/images/exotic/pakistan.png) 76% center/cover no-repeat;
+}
+.g-car:after {
+  background:
+    linear-gradient(
+      90deg,
+      #090a0b 1%,
+      #0b0c0efa 23%,
+      #0c0d0fdb 39%,
+      #08090a22 76%
+    ),
+    linear-gradient(0deg, #06070955, transparent);
+}
+.g-label {
+  color: var(--brand);
+}
+.garage .g-car h2 {
+  font-size: clamp(24px, 2.1vw, 34px);
+  line-height: 1.13;
+  max-width: 57%;
+}
+.garage .g-car p {
+  max-width: 47%;
+  font-size: 13px;
+  color: #eee;
+}
+.g-car b { margin-right:10px;
+  border: 1px solid #ffffff75;
+  border-radius: 5px;
+  padding: 4px 8px;
+  letter-spacing: 0.05em;
+}
+.g-buttons,
+.g-row,
+.g-event {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.g-buttons {
+  margin-top: 6px;
+}
+.g-car button,
+.g-car button.cl-btn,
+.g-car select {
+  background: var(--brand);
+  color: var(--onbrand);
+  border-radius: 100px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.g-car select {
+  background-color: #111c;
+  color: white;
+  padding-right: 34px;
+  margin: 0;
+  width: auto;
+  max-width: 155px;
+}
+.g-next {
+  display: flex;
+  padding: 24px;
+  justify-content: space-between;
+}
+.g-row {
+  justify-content: space-between;
+  gap: 10px;
+}
+.garage h2 {
+  font-size: 20px;
+}
+.garage h3 {
+  font-size: 16px;
+}
+.g-next p {
+  font-size: 13px;
+}
+.g-event {
+  flex-wrap: nowrap;
+}
+.g-date,
+.g-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--link);
+  background: var(--subtle);
+  border-radius: 14px;
+}
+.g-date {
+  width: 54px;
+  height: 58px;
+  flex-direction: column;
+  font-size: 12px;
+  font-weight: bold;
+}
+.g-date strong {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.g-date .material-symbols-outlined,
+.g-icon .material-symbols-outlined {
+  font-size: 25px;
+}
+.g-status {
+  background: var(--subtle);
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 24px;
+  font-weight: 700;
+}
+.garage .g-outline {
+  justify-content: center;
+  width: 100%;
+  padding: 10px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.g-metrics,
+.g-services {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.g-metrics {
+  padding: 20px 0;
+}
+.garage .g-metrics a {
+  width: 100%;
+  padding: 0 22px;
+  gap: 14px;
+  color: var(--ink);
+  border-right: 1px solid var(--line);
+}
+.g-metrics a:last-child {
+  border: 0;
+}
+.g-metrics p {
+  font-size: 12px;
+  font-weight: 600;
+}
+.g-metrics strong {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.g-icon {
+  width: 45px;
+  height: 45px;
+}
+.g-services {
+  gap: 18px;
+  margin-top: 15px;
+}
+.garage .g-services button {
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  border-radius: 14px;
+}
+.g-services img {
+  width: 100%;
+  height: clamp(96px, 8.5vw, 136px);
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+.g-services button:hover img {
+  transform: scale(1.035);
+}
+.g-services button > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px;
+  font-size: 14px;
+  gap: 6px;
+}
+.g-services .material-symbols-outlined {
+  color: var(--link);
+}
+@media (min-width: 1160px) {
+  .client .cl-top {
+    position: relative;
+  }
+  .client .cl-top nav.cl-wrap {
+    position: absolute;
+    width: fit-content;
+    left: 48%;
+    transform: translateX(-50%);
+    bottom: 0;
+    gap: 20px;
+  }
+  .client .cl-top nav.cl-wrap a {
+    padding: 26px 0 25px;
+  }
+}
+@media (max-width: 1159px) {
+  .client .cl-top nav.cl-wrap {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .garage .g-metrics a {
+    padding: 0 13px;
+    gap: 10px;
+  }
+  .g-car:before {
+    background-position: 69% center;
+  }
+}
+@media (max-width: 920px) {
+  .g-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-car:before {
+    background-position: 78% center;
+  }
+  .g-metrics,
+  .g-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
+  }
+  .g-metrics a:nth-child(2) {
+    border: 0;
+  }
+  .client .cl-top nav.cl-wrap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 8px;
+  }
+  .client .cl-top nav.cl-wrap a {
+    justify-content: center;
+    width: 100%;
+    font-size: 12px;
+    padding: 9px 0;
+  }
+}
+@media (max-width: 600px) {
+  .client .cl-wrap {
+    width: 92%;
+  }
+  .client .cl-top .ecc-logo {
+    width: 110px;
+    height: 54px;
+  }
+  .client .cl-top .cl-actions {
+    gap: 12px;
+  }
+  .client .cl-top nav.cl-wrap a {
+    gap: 4px;
+    font-size: 11px;
+    flex-direction: column;
+  }
+  .client .cl-title {
+    padding: 20px 0 16px;
+  }
+  .client .cl-title .cl-btn {
+    padding: 10px 13px;
+    font-size: 12px;
+  }
+  .client h1 {
+    font-size: 21px;
+  }
+  .garage,
+  .g-feature {
+    gap: 15px;
+  }
+  .g-car,
+  .g-next {
+    padding: 19px;
+  }
+  .g-car {
+    padding-bottom: 145px;
+    gap: 10px;
+  }
+  .g-car:before {
+    background-size: auto 170px;
+    background-position: 78% bottom;
+  }
+  .g-car:after {
+    background: linear-gradient(
+      #0a0b0c 0%,
+      #0a0b0c calc(100% - 170px),
+      transparent calc(100% - 95px)
+    );
+  }
+  .garage .g-car h2,
+  .garage .g-car p {
+    max-width: 100%;
+  }
+  .garage .g-car p {
+    max-width: 100%;
+  }
+  .garage .g-car select {
+    font-size: 12px;
+  }
+  .garage h2 {
+    font-size: 17px;
+  }
+  .garage .g-metrics a {
+    gap: 8px;
+    padding: 0 9px;
+  }
+  .g-metrics strong {
+    font-size: 17px;
+  }
+  .g-metrics p {
+    font-size: 11px;
+  }
+  .g-icon {
+    width: 32px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .g-icon .material-symbols-outlined {
+    font-size: 20px;
+  }
+  .g-services {
+    gap: 10px;
+  }
+  .g-services button > span {
+    padding: 11px;
+    font-size: 12px;
+    min-height: 58px;
+  }
+}
+
+

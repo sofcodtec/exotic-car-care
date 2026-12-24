@@ -1,0 +1,377 @@
+.af.af-home .af-hero > img {
+  width: 61%;
+  object-position: 52% 55%;
+  mask-image: linear-gradient(90deg, transparent, black 15%);
+}
+.af.af-home .af-hero .af-wrap {
+  min-height: 32vw;
+}
+.af.af-home .af-hero h1 {
+  font-size: clamp(36px, 4.15vw, 78px);
+}
+.af h2 em,
+.af .af-banner h2 em,
+.af .af-split h2 em,
+.af .af-plans h2 em {
+  color: var(--red);
+}
+.af .af-cta h2 em {
+  color: var(--brand);
+}
+.af .af-btn,
+.client button.cl-btn,
+.garage .g-car button {
+  transition:
+    transform 0.22s,
+    box-shadow 0.22s;
+}
+.af.af .af-btn:is(:hover, :focus-visible),
+.client button.cl-btn:hover,
+.garage .g-car button:hover {
+  background: linear-gradient(
+    112deg,
+    #171414 0%,
+    #8c071b 33%,
+    var(--red) 62%,
+    #ac4009 83%,
+    var(--brand) 100%
+  );
+  color: white;
+  box-shadow: 0 5px 20px #ab1d192e;
+  transform: translateY(-2px);
+  border-color: transparent;
+}
+.af .af-btn .material-symbols-outlined {
+  transition: transform 0.24s;
+}
+.af .af-btn:hover .material-symbols-outlined {
+  transform: translate(2px, -2px);
+}
+.af .ecc-drop {
+  position: relative;
+}
+.af .ecc-drop > button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 0;
+  font-weight: 700;
+}
+.af .ecc-drop > button:is(.current, :hover, [aria-expanded="true"]) {
+  color: var(--brand);
+}
+.af
+  .ecc-drop
+  > button[aria-expanded="true"]
+  .material-symbols-outlined:last-child {
+  transform: rotate(180deg);
+}
+.af .user-drop > button {
+  border: 1px solid #ffffff52;
+  border-radius: 28px;
+  padding: 8px 12px;
+}
+.af .user-drop > button .material-symbols-outlined:first-child {
+  font-size: 22px;
+}
+.af .ecc-pop {
+  background: #151515;
+  color: #fff;
+  padding: 8px;
+  border-radius: 14px;
+  position: absolute;
+  z-index: 12;
+  top: calc(100% + 7px);
+  left: 0;
+  width: 225px;
+  border: 1px solid #fff2;
+  box-shadow: 0 20px 46px #0004;
+}
+.af .user-drop .ecc-pop {
+  right: 0;
+  left: auto;
+}
+.af .ecc-pop :is(a, button, strong) {
+  border: 0;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.af .ecc-pop strong {
+  color: var(--brand);
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #fff2;
+}
+.af .ecc-pop :is(a, button):hover {
+  background: #ffffff14;
+  color: var(--brand);
+}
+.af .ecc-pop button {
+  border-top: 1px solid #fff2;
+  color: #ffa3a3;
+}
+.af .local-cars {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  background: var(--surface);
+  border-radius: 22px;
+  overflow: hidden;
+  align-items: center;
+}
+.local-cars > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 310px;
+}
+.local-cars > div {
+  padding: clamp(24px, 3vw, 56px);
+}
+.local-cars p {
+  margin: 8px 0 16px;
+}
+.local-cars .also {
+  font-size: 0.9em;
+  color: #525252;
+}
+.vehicle-tabs,
+.review-arrows,
+.review-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vehicle-tabs {
+  margin: 22px 0;
+}
+.vehicle-tabs button,
+.review-arrows button {
+  border-radius: 50px;
+  border: 1px solid #8886;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.vehicle-tabs [aria-pressed="true"],
+.review-arrows button:hover {
+  background: #101012;
+  color: #fff;
+}
+.af .driver-stories {
+  padding: clamp(36px, 4vw, 74px) 0;
+  background: #f7f5f1;
+}
+.review-arrows button {
+  padding: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.af .user-drop .ecc-pop::before {content:"";position:absolute;inset:-10px 0 auto;height:10px}
+.review-window { overflow:hidden;margin-top:22px; }
+.review-deck { display:flex; gap:20px; width:calc(100% + 20px); --visible:3; }
+.review-deck article { flex:0 0 calc(100% / var(--visible) - 20px); min-width:0; }
+@keyframes review-scroll { to { transform:translateX(calc(-100% * var(--count) / var(--visible))) } }
+@media(max-width:800px){.review-deck {--visible:1}}
+@media(prefers-reduced-motion:no-preference){
+  .review-deck[data-loop="true"] {animation:review-scroll linear infinite;}
+  .review-deck:hover {animation-play-state:paused;}
+}
+@media(prefers-reduced-motion:reduce){.review-arrows button:first-child {display:none}}
+
+.review-deck article {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 2vw, 40px);
+  background: white;
+  border-radius: 18px;
+  border: 1px solid #0001;
+  overflow-wrap: anywhere;
+}
+.review-deck article.featured {
+  background: linear-gradient(125deg, #252525, #090909);
+  color: white;
+}
+.af .review-deck .material-symbols-outlined {
+  color: var(--red);
+  font-size: 44px;
+  font-variation-settings: "FILL" 1;
+}
+.af .review-deck article.featured .material-symbols-outlined {
+  color: var(--brand);
+}
+.review-deck small {
+  font-size: 12px;
+  opacity: 0.74;
+}
+.review-deck blockquote {
+  font-weight: 600;
+  line-height: 1.7;
+  margin: 15px 0 30px;
+}
+.review-author {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #8884;
+}
+.review-author b {
+  background: var(--brand);
+  color: var(--onbrand);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.review-author p {
+  font-size: 12px;
+  margin-top: 3px;
+  opacity: 0.8;
+}
+.common-questions summary {
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+  font-weight: 700;
+  gap: 12px;
+}
+.common-questions summary:after {
+  content: "+";
+  color: var(--red);
+}
+.common-questions details[open] summary:after {
+  content: "−";
+}
+.common-questions details {
+  border-bottom: 1px solid #0002;
+  padding: 20px 0;
+}
+.common-questions a,
+.af-line > a:not(.af-btn) {
+  font-weight: 700;
+}
+.ecc-editor details.edit-row {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #8884;
+}
+.ecc-editor .edit-row summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  margin: 0;
+  padding: 13px 4px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.ecc-editor .edit-row summary b:after {
+  content: "Edit  ＋";
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ecc-editor .edit-row[open] summary b:after {
+  content: "Close  −";
+}
+.ecc-editor .edit-row[open] {
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.ecc-editor .edit-row article {
+  padding: 0 0 12px;
+  border: 0;
+}
+@media (max-width: 1120px) {
+  .af nav.open {
+    max-height: 80dvh;
+    overflow-y: auto;
+  }
+  .af .service-drop .ecc-pop {
+    position: static;
+    text-align: left;
+  }
+  .service-drop > button {
+    margin: auto;
+  }
+  .af .user-drop .ecc-pop {
+    right: -40px;
+  }
+  .af .af-bar nav.open {
+    background: #090909;
+  }
+  .af.af-home .af-hero .af-wrap {
+    min-height: 355px;
+  }
+  .af.af-home .af-hero > img {
+    object-position: 65% center;
+  }
+  .local-cars > img {
+    object-position: 40% center;
+  }
+}
+@media (max-width: 800px) {
+  .af.af-home .af-hero > img {
+    width: 100%;
+    height: auto;
+    mask-image: linear-gradient(transparent, black 15%);
+  }
+  .af.af-home .af-hero .af-wrap {
+    min-height: 0;
+  }
+  .af .local-cars,
+  .review-deck {
+    grid-template-columns: 1fr;
+  }
+  .local-cars > img {
+    min-height: 0;
+    aspect-ratio: 2/1;
+  }
+  
+  .af .review-arrows {
+    gap: 6px;
+  }
+  .af .review-arrows button {
+    padding: 7px;
+  }
+  .af .driver-stories h2 {
+    max-width: 55vw;
+  }
+  .af .af-bar .af-buttons .ecc-pop {
+    max-width: 82vw;
+  }
+  .af .af-bar .af-buttons .ecc-pop a {
+    padding: 12px;
+  }
+  .af .af-bar .user-drop > button {
+    padding: 6px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af .af-btn,
+  .af .af-btn .material-symbols-outlined {
+    transition: none;
+  }
+}
+
+.vehicle-tabs { flex-wrap:wrap; gap:8px; }
+.vehicle-tabs button { padding:8px 14px; }
+.af .local-cars > img { height:auto; min-height:0; aspect-ratio:auto; object-fit:contain; }
+.af .local-cars { background:#f8f7f5; }
+@media(min-width:801px) and (max-width:1100px){
+.af .local-cars {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes ecc-arrive { from {opacity:.25;translate:0 10px} to {opacity:1;translate:0 0} }
+ .af .local-cars h3,.af .ecc-pop,.af .review-deck article { animation:ecc-arrive .36s ease-out; }
+ .af .af-cards button,.af .ecc-gallery article,.af .vehicle-tabs button,.af .af-plans article {transition:translate .22s ease,box-shadow .22s ease,background-color .22s ease;}
+ @media(hover:hover){
+ .af .af-cards button:hover,.af .ecc-gallery article:hover,.af .vehicle-tabs button:hover,.af .af-plans article:hover { translate:0 -4px;box-shadow:0 10px 24px #17120b1c; }
+ }
+}

@@ -1,0 +1,357 @@
+.client {
+  --paper: white;
+  --line: #e4ded8;
+  --ink: var(--ink-base, #121316);
+  --muted: #6b625c;
+  --accent: var(--brand);
+  --wash: color-mix(in srgb, var(--brand) 10%, white);
+  --bg: var(--surface);
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.dark .client {
+  --paper: #292625;
+  --line: #514842;
+  --ink: #fff7ef;
+  --muted: #cfc1b7;
+  --accent: color-mix(in srgb, var(--brand) 55%, white);
+  --wash: #503522;
+  --bg: #1c1917;
+  color-scheme: dark;
+}
+.client .material-symbols-outlined {
+  font-size: 20px;
+  flex: none;
+}
+.client .cl-wrap {
+  width: min(1152px, 92%);
+  margin: auto;
+  overflow: visible;
+}
+.cl-top,
+.cl-card,
+.client dialog {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.cl-top > .cl-row {
+  padding: 18px 0;
+}
+.cl-row,
+.cl-actions,
+.cl-line,
+.client a,
+.client button,
+.cl-symbol,
+.cl-brand i {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cl-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.client a,
+.client button {
+  color: var(--accent);
+  gap: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  width: fit-content;
+}
+.client a:hover,
+.client button:hover {
+  opacity: 0.78;
+}
+.client .cl-brand {
+  color: var(--ink);
+  font:
+    700 20px/1.2 "Plus Jakarta Sans",
+    sans-serif;
+  gap: 10px;
+}
+.cl-brand i,
+.cl-symbol,
+.client .cl-avatar {
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--wash);
+  color: var(--accent);
+  flex: none;
+}
+.cl-brand i,
+.client .cl-btn {
+  color: var(--onbrand);
+  background: var(--brand);
+}
+.client .cl-avatar {
+  border-radius: 50%;
+}
+.client p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.client .cl-brand p {
+  font-size: 12px;
+}
+.client nav.cl-wrap {
+  display: flex;
+  gap: 30px;
+  overflow: auto;
+}
+.client nav a {
+  white-space: nowrap;
+  color: var(--muted);
+  padding: 12px 0;
+  border-bottom: 3px solid transparent;
+}
+.client nav a[aria-current] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.cl-title {
+  padding: 32px 0 24px;
+}
+.client h1,
+.client h2,
+.cl-amount {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 700;
+}
+.client h1,
+.cl-amount {
+  font-size: clamp(24px, 3vw, 32px);
+}
+.client h2 {
+  font-size: 18px;
+}
+.client .cl-btn {
+  padding: 11px 17px;
+  border-radius: 9px;
+  justify-content: center;
+}
+.cl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.cl-stack,
+.client form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.cl-card,
+.client dialog {
+  padding: 23px;
+  border-radius: 16px;
+}
+.cl-card > h2,
+.cl-card > .cl-row {
+  margin-bottom: 12px;
+}
+.cl-card > a,
+.cl-card > .cl-btn,
+.client dialog > .cl-btn {
+  margin-top: 16px;
+}
+.cl-hero {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--brand) 46%, black),
+    var(--brand)
+  );
+  border-radius: 16px;
+  padding: 30px;
+  color: white;
+  overflow: hidden;
+}
+.cl-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 55%;
+  z-index: -1;
+}
+.cl-hero > div {
+  width: 48%;
+}
+.cl-hero span:first-child {
+  font-size: 12px;
+  letter-spacing: 1.4px;
+}
+.client .cl-hero h2 {
+  font-size: 25px;
+  margin: 10px 0 4px;
+}
+.client .cl-hero p,
+.client .cl-hero a {
+  color: white;
+}
+.client .cl-hero a {
+  margin-top: 24px;
+}
+.cl-line {
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.cl-line:last-child {
+  padding-bottom: 0;
+}
+.cl-grow {
+  flex: 1;
+  min-width: 120px;
+}
+.client strong {
+  font-weight: 500;
+}
+.client small {
+  background: var(--wash);
+  color: var(--accent);
+  padding: 5px 9px;
+  border-radius: 22px;
+}
+.client .cl-good {
+  background: #d8f5e9;
+  color: #12624d;
+}
+.cl-line .cl-actions {
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.client footer {
+  padding: 28px 0;
+}
+.client footer p {
+  font-size: 12px;
+}
+.client dialog {
+  color: var(--ink);
+  width: min(460px, 94vw);
+  margin: auto;
+  max-height: 92dvh;
+}
+.client dialog::backdrop {
+  background: #1c141178;
+}
+.client dialog > .cl-row {
+  margin-bottom: 20px;
+}
+.client input,
+.client select {
+  background-color: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  width: 100%;
+  margin-top: 5px;
+  max-width: 100%;
+  font-size: 16px;
+}
+.client .cl-title select {
+  width: auto;
+}
+.client label {
+  font-weight: 500;
+  font-size: 14px;
+}
+.client form {
+  gap: 12px;
+}
+.client form button {
+  width: 100%;
+}
+.client [role="status"] {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: #214639;
+  color: white;
+  width: max-content;
+  max-width: 90%;
+}
+@media (max-width: 950px) {
+  .cl-grid {
+    grid-template-columns: 1fr;
+  }
+  .client nav.cl-wrap {
+    gap: 18px;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .cl-card {
+    padding: 18px;
+  }
+}
+@media (max-width: 570px) {
+  .cl-hero {
+    padding: 20px 20px 130px;
+  }
+  .cl-hero > div {
+    width: 100%;
+  }
+  .cl-art {
+    width: 300px;
+    max-width: 100%;
+  }
+  .cl-title {
+    padding: 20px 0;
+  }
+  .client nav a {
+    font-size: 13px;
+    padding: 8px 0;
+  }
+  .cl-line {
+    gap: 9px;
+  }
+  .cl-line .cl-symbol {
+    display: none;
+  }
+  .cl-line .cl-grow {
+    min-width: 155px;
+  }
+  .cl-line > div:has(small) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .client .cl-wrap {
+    width: 93%;
+  }
+}
+@media print {
+  .client .cl-top,
+  .client main,
+  .client dialog button,
+  .client [role="status"] {
+    display: none;
+  }
+  .client dialog[open] {
+    position: static;
+    color: black;
+    --muted: black;
+    background: white;
+    max-height: none;
+    width: 100%;
+  }
+  .client dialog::backdrop {
+    background: white;
+  }
+}
+
+.cl-notifications{position:relative;display:inline-flex}.cl-notifications>button{position:relative;border:1px solid var(--line);border-radius:8px;height:36px;min-width:36px;display:grid;place-items:center}.cl-notification-dot{position:absolute;right:4px;top:3px;width:8px;height:8px;border-radius:50%;background:#d9a32e;border:1px solid var(--paper)}.cl-notifications-menu{position:absolute;top:calc(100% + 9px);right:0;width:320px;max-width:calc(100vw - 22px);max-height:390px;overflow:auto;background:var(--paper);border:1px solid var(--line);box-shadow:0 15px 35px #0002;z-index:100;border-radius:12px;text-align:left}.cl-notifications-heading{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line)}.cl-notifications-menu p,.cl-notifications-menu a{display:block;padding:12px 15px;border-bottom:1px solid var(--line);color:var(--ink)}.cl-notifications-menu a:hover{background:var(--wash)}.cl-notifications-menu small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.cl-notifications-menu a strong{font-size:13px}@media(max-width:600px){.cl-notifications-menu{position:fixed;left:auto;right:12px;top:68px}}

@@ -1,0 +1,602 @@
+@font-face {
+  font-family: Jakarta;
+  src: url(/jakarta.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+.af {
+  background: white;
+  color: var(--ink);
+  font:
+    500 clamp(14px, 1.1vw, 18px)/1.52 Jakarta,
+    Arial,
+    sans-serif;
+  min-height: 100vh;
+}
+.af-wrap {
+  width: 90%;
+  max-width: 1440px;
+  margin: auto;
+}
+.af header {
+  background: white;
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+  box-shadow: 0 1px 8px #0001;
+}
+.af-bar,
+.af-buttons,
+.af nav,
+.af-logo,
+.af-btn,
+.af-line,
+.af-steps article,
+.af-contacts article,
+.af-features div {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.3vw, 24px);
+}
+.af-bar,
+.af-line {
+  justify-content: space-between;
+}
+.af-bar {
+  width: 93%;
+  min-height: clamp(68px, 5.4vw, 92px);
+  font-size: clamp(12px, 0.94vw, 16px);
+  font-weight: 700;
+}
+.af-logo {
+  font-size: clamp(23px, 2vw, 35px);
+  letter-spacing: -0.055em;
+  font-weight: 800;
+  gap: 10px;
+}
+.af-logo i {
+  display: block;
+  width: 1em;
+  height: 0.9em;
+  transform: skew(-30deg);
+  background: linear-gradient(
+    90deg,
+    var(--brand) 43%,
+    transparent 43% 57%,
+    var(--brand) 57%
+  );
+  margin-left: 6px;
+}
+.af nav a {
+  padding: 9px 0;
+  border-bottom: 2px solid transparent;
+}
+.af nav [aria-current] {
+  border-color: currentColor;
+}
+.af [aria-current],
+.af a:not(.af-btn):hover,
+.af em,
+.af-auth > div > a {
+  color: var(--brand);
+  font-style: normal;
+}
+.af .material-symbols-outlined {
+  font-size: 1.45em;
+  flex: none;
+}
+.af-btn {
+  display: inline-flex;
+  gap: 9px;
+  justify-content: center;
+  border-radius: 100px;
+  background: var(--brand);
+  color: var(--onbrand);
+  font-weight: 700;
+  padding: 0.88em 1.65em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  font-size: 0.93em;
+  width: fit-content;
+}
+.af-btn:hover,
+.af-cards :is(button,a):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px #0002;
+}
+.af-outline {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.af header .af-outline {
+  border-color: #ddd;
+}
+.af-white,
+.af-cta .af-btn {
+  color: #111;
+  background: white;
+  box-shadow: 0 2px 9px #0002;
+}
+.af-menu {
+  display: none;
+}
+.af h1,
+.af h2,
+.af h3 {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.af h1 {
+  font-size: clamp(38px, 4vw, 74px);
+  white-space: pre-line;
+  margin: 14px 0;
+}
+.af-home h1 {
+  font-size: clamp(39px, 4.65vw, 90px);
+}
+.af h2 {
+  font-size: clamp(28px, 2.75vw, 49px);
+  margin: 10px 0 16px;
+}
+.af h3 {
+  font-size: 1.12em;
+  margin: 4px 0 7px;
+}
+.af sup {
+  display: block;
+  top: auto;
+  font-size: 0.74em;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  line-height: 1.5;
+}
+.af-hero {
+  position: relative;
+  isolation: isolate;
+  background: #0d0d0e;
+  color: white;
+  overflow: hidden;
+}
+.af-hero.light {
+  background: #0d0d0e;
+  color: white;
+}
+.af-hero > .af-photo,
+.af-hero > img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 59%;
+  height: 100%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
+  object-fit: cover;
+  object-position: 68% center;
+}
+.af-hero > .af-photo {
+  background-repeat: no-repeat;
+}
+.af-hero > img {
+  width: 100%;
+  mask-image: linear-gradient(90deg, transparent 38%, black 53%);
+}
+.af-hero .af-wrap {
+  padding: 4vw 0;
+  min-height: 30vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.af-hero p {
+  max-width: 36%;
+  font-size: 1.16em;
+}
+.af-hero .af-buttons,
+.af-banner .af-btn,
+.af-split .af-btn {
+  margin-top: 24px;
+}
+.af section.af-wrap {
+  margin: clamp(32px, 4vw, 78px) auto;
+}
+.af-features,
+.af-steps,
+.af-cards,
+.af-plans,
+.af-foot,
+.af-split,
+.af-reviews,
+.af-auth {
+  display: grid;
+  gap: 1.35vw;
+}
+.af-features,
+.af-steps {
+  grid-template-columns: repeat(4, 1fr);
+  padding: 2vw 0;
+}
+.af-features div {
+  font-weight: 750;
+  justify-content: center;
+  border-right: 1px solid #8885;
+}
+.af-features div:last-child {
+  border: 0;
+}
+.af-features .material-symbols-outlined {
+  font-size: 2em;
+}
+.af-home .af-features {
+  width: 100%;
+  max-width: none;
+  padding: 2vw 5%;
+  background: var(--surface);
+}
+.af-cards {
+  grid-template-columns: repeat(6, 1fr);
+  margin-top: 14px;
+}
+.af-cards.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+.af-cards.wide,
+.af-plans {
+  grid-template-columns: repeat(3, 1fr);
+}
+.af-cards :is(button,a),
+.af-plans article,
+.af-contacts article {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 3px 22px #10141b0e;
+  border: 1px solid #8882;
+  background: white;
+  text-align: left;
+}
+.af-cards :is(button,a) {
+  display: flex;
+  flex-direction: column;
+}
+.af-cards img,
+.af-cards .af-photo {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+}
+.af-cards :is(button,a) > div:last-child,
+.af-plans article > div:last-child {
+  padding: 1.3em;
+}
+.af-home .af-cards :is(button,a) > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1em;
+  background: var(--surface);
+  width: 100%;
+  flex: 1;
+}
+.af-cards h3 {
+  font-size: 1.04em;
+}
+.af-cards.wide button {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+}
+.af-cards.wide img,
+.af-cards.wide .af-photo {
+  height: 100%;
+  aspect-ratio: auto !important;
+}
+.af-cards.wide .af-photo {
+  background-repeat: no-repeat;
+}
+.af-cards p,
+.af-steps p {
+  font-size: 0.92em;
+}
+.af-steps article {
+  align-items: flex-start;
+}
+.af-steps .material-symbols-outlined,
+.af-contacts .material-symbols-outlined,
+.af:not(.af-home) .af-cards .material-symbols-outlined {
+  border-radius: 50%;
+  padding: 0.64em;
+  background: color-mix(in srgb, var(--brand) 8%, white);
+  color: var(--brand);
+}
+.af-banner,
+.af-cta {
+  padding: 3vw 5%;
+  border-radius: 24px;
+  background:
+    linear-gradient(110deg, var(--surface) 0 45%, transparent 55%),
+    url(/images/exotic/civic.png) right center/55% auto no-repeat;
+}
+.af-reviews {
+  grid-template-columns: 1fr 1.3fr auto;
+  align-items: center;
+}
+.af-reviews > div:nth-child(2) {
+  border-left: 1px solid #ddd;
+  padding: 1em 3em;
+}
+.af-reviews strong {
+  display: block;
+  margin-top: 1em;
+}
+.af-cta {
+  background:
+    linear-gradient(90deg, #111d, transparent),
+    url(/images/home/cta-interior.webp) center/cover;
+  color: white;
+  border-radius: 0;
+  padding: 2vw 0;
+}
+.af-cta .af-line {
+  justify-content: flex-start;
+  gap: 9%;
+}
+.af-cta .af-line > div {
+  max-width: 49%;
+}
+.af footer {
+  background: #101113;
+  color: white;
+  padding: 34px 0 18px;
+  font-size: 0.9em;
+}
+.af-home footer {
+  background: white;
+  color: var(--ink);
+}
+.af-foot {
+  grid-template-columns: 1.7fr 1fr 1fr 1fr 1.2fr;
+  padding-bottom: 26px;
+  border-bottom: 1px solid #8886;
+  margin-bottom: 18px;
+}
+.af-foot > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.af-foot p {
+  max-width: 240px;
+}
+.af-split,
+.af-auth {
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 5vw;
+}
+.af-split .af-photo,
+.af-auth .af-photo {
+  border-radius: 20px;
+}
+.af-split p,
+.af-plans p {
+  margin: 12px 0;
+}
+.af-pair {
+  display: flex;
+  align-items: center;
+  gap: 4vw;
+  flex-wrap: wrap;
+  background: var(--surface);
+  padding: 3vw;
+  border-radius: 24px;
+}
+.af-pair > div {
+  flex: 1;
+  min-width: 230px;
+}
+.af-plans {
+  margin-top: 32px;
+}
+.af-plans article:nth-child(2) {
+  border-color: var(--brand);
+}
+.af-plans h2 {
+  font-size: 1.65em;
+}
+.af-plans h3 {
+  margin: 24px 0;
+}
+.af-plans .af-btn {
+  width: 100%;
+}
+.af form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin: 24px 0;
+}
+.af input,
+.af select,
+.af textarea {
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  padding: 14px;
+  width: 100%;
+  color: #111;
+  font-weight: 500;
+}
+.af textarea,
+.af form p {
+  grid-column: 1/-1;
+}
+.af-contacts article {
+  margin: 15px 0;
+  padding: 1.4em;
+}
+.af-auth form {
+  grid-template-columns: 1fr;
+}
+.af-auth > div:first-child {
+  max-width: 460px;
+  margin: auto;
+  width: 100%;
+}
+.af-auth {
+  min-height: 54vh;
+}
+@media (max-width: 1120px) {
+  .af-menu {
+    display: block;
+  }
+  .af nav {
+    display: none;
+  }
+  .af nav.open {
+    display: flex;
+    position: absolute;
+    inset: 100% 0 auto;
+    background: white;
+    flex-direction: column;
+    padding: 20px;
+    box-shadow: 0 12px 20px #0002;
+  }
+  .af-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .af-cards.wide {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .af-steps,
+  .af-features {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+  }
+  .af-hero .af-wrap {
+    min-height: 380px;
+  }
+  .af-hero p {
+    max-width: 42%;
+  }
+  .af-hero > img {
+    object-position: 80% center;
+  }
+  .af-plans {
+    font-size: 13px;
+  }
+}
+@media (max-width: 800px) {
+  .af-hero {
+    display: flex;
+    flex-direction: column;
+  }
+  .af-hero .af-wrap {
+    min-height: 0;
+    padding: 36px 0 24px;
+  }
+  .af-hero p {
+    max-width: 100%;
+  }
+  .af-hero > .af-photo,
+  .af-hero > img {
+    order: 2;
+    position: relative;
+    width: 100%;
+    height: auto;
+    mask-image: linear-gradient(transparent, black 18%);
+  }
+  .af-hero > img {
+    height: 51vw;
+    object-position: 84% center;
+  }
+  .af-hero h1 {
+    font-size: clamp(29px, 7.8vw, 46px);
+  }
+  .af-hero .af-buttons {
+    flex-wrap: wrap;
+  }
+  .af .af-btn {
+    padding: 0.85em 1.1em;
+    font-size: 12px;
+  }
+  .af-split,
+  .af-reviews,
+  .af-auth,
+  .af-plans,
+  .af-cards.wide {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .af-cards,
+  .af-cards.five,
+  .af-foot {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .af-features div {
+    border: 0;
+    justify-content: flex-start;
+    font-size: 12px;
+  }
+  .af-features,
+  .af-home .af-features {
+    padding-block: 24px;
+  }
+  .af-steps article {
+    display: block;
+  }
+  .af-bar .af-buttons > .af-btn:not(.af-outline) {
+    display: none;
+  }
+  .af-line {
+    flex-wrap: wrap;
+  }
+  .af-cta .af-line > div {
+    max-width: none;
+  }
+  .af-cta,
+  .af-banner,
+  .af-pair {
+    padding-block: 28px;
+  }
+  .af-banner {
+    background: var(--surface) url(/images/exotic/civic.png) bottom
+      right/100% auto no-repeat;
+    padding-bottom: 60vw;
+  }
+  .af-reviews > div:nth-child(2) {
+    padding: 10px;
+  }
+  .af form {
+    grid-template-columns: 1fr;
+  }
+  .af-contacts article {
+    padding: 12px;
+  }
+  .af-auth .af-photo {
+    display: none;
+  }
+  .af-home .af-cards :is(button,a) > div:last-child {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .af .af-logo {
+    font-size: 21px;
+  }
+  .af-bar {
+    font-size: 11px;
+  }
+  .af-cta {
+    background-position: 75%;
+  }
+  .af-foot {
+    font-size: 12px;
+  }
+}
+
+/* Only rendered when a verified business WhatsApp number is set in Customize. */
+.af .ecc-whatsapp-float{position:fixed;right:24px;bottom:24px;z-index:70;display:inline-flex;align-items:center;gap:9px;padding:13px 18px;border-radius:999px;background:#128c55;color:white!important;font-size:14px;font-weight:700;box-shadow:0 6px 24px #0003;text-decoration:none;transition:background .2s,transform .2s}.af .ecc-whatsapp-float:hover{background:#0b7446;transform:translateY(-3px)}.af .ecc-whatsapp-float .material-symbols-outlined{font-size:23px}.af .ecc-whatsapp-float:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:600px){.af .ecc-whatsapp-float{right:16px;bottom:16px;padding:14px}.af .ecc-whatsapp-float>span:last-child{display:none}}
