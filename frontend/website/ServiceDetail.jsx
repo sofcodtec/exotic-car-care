@@ -3,7 +3,7 @@ import { lines, serviceDetail, serviceLink } from "../shared/serviceDetails.mjs"
 import "./service-detail.css";
 const Icon = ({name}) => <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
 export default function ServiceDetail({service, site, book, serviceError}) {
-  if (!service) return <main className="af-wrap sd-missing"><Icon name="search" /><h1>Service not found</h1><p>{serviceError ? "The local API is unavailable. Custom services may not be available right now." : "This service may have been removed or is no longer available."}</p><a className="af-btn" href="#services">Explore services <Icon name="arrow_forward"/></a></main>;
+  if (!service) return <main className="af-wrap sd-missing"><Icon name="search" /><h1>Service not found</h1><p>{serviceError ? "The service is temporarily unavailable. Custom services may not be available right now." : "This service may have been removed or is no longer available."}</p><a className="af-btn" href="#services">Explore services <Icon name="arrow_forward"/></a></main>;
   const d = serviceDetail(service);
   const category = service.home ? "Home services" : "Workshop services";
   const bookThis = () => book(service.name, service.home ? "Home service" : "Workshop");

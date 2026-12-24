@@ -8,7 +8,9 @@ export async function request(path, options = {}, timeout = 8000) {
     response = await fetch(path, { ...options, headers: { ...(options.headers || {}), ...(adminArea && activeStore ? {"X-Store-ID":activeStore}: {}) }, credentials: "same-origin", signal: AbortSignal.timeout(timeout) });
     data = await response.json();
   } catch {
-    const error = "Local API is unavailable. Start the backend and try again.";
+    const error = ["localhost","127.0.0.1"].includes(location.hostname)
+      ? "Local API is unavailable. Start the backend and try again."
+      : "The service is temporarily unavailable. Please try again shortly.";
     window.dispatchEvent(new CustomEvent("ecc-api-unavailable", { detail: error }));
     throw Error(error);
   }

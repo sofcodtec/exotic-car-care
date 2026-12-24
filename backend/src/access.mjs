@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID, timingSafeEqual, createHash } from "node:crypto";
-import { derive, token } from "./db.mjs";
+import { derive, token, hosted } from "./db.mjs";
 import { mailSettings,sendResetEmail } from "./mail.mjs";
 export const digest = s => createHash("sha256").update(s).digest("hex");
 export const emailValue = v => typeof v === "string" ? v.trim().toLowerCase() : "";
@@ -13,7 +13,9 @@ const manageTarget = (actor, target) => !!target && target.role !== "super_admin
     target.store_id === actor.store_id && ["staff","client"].includes(target.role)));
 const resetMessage = "If the account exists, a password reset has been requested. Check your email for a reset link or contact your store administrator if it does not arrive.";
 export async function rateLimit(db, req, category, email, max = 12) {
-  const ip = digest(category + "|" + (req.socket.remoteAddress || "unknown") + "|" + email);
+  // Vercel sets x-real-ip itself; the socket address there is only its proxy.
+  const address = (hosted() && req.headers["x-real-ip"]) || req.socket.remoteAddress || "unknown";
+  const ip = digest(category + "|" + address + "|" + email);
   const result = await db.one(
     "INSERT INTO limits VALUES($1,1,now()+interval '1 minute') ON CONFLICT(ip) DO UPDATE SET hits=CASE WHEN limits.until_at<=now() THEN 1 ELSE limits.hits+1 END,until_at=CASE WHEN limits.until_at<=now() THEN now()+interval '1 minute' ELSE limits.until_at END RETURNING hits",
     ip

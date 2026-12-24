@@ -7,6 +7,23 @@ import { join } from "node:path";
 export const derive = promisify(scrypt);
 export const token = () => randomBytes(32).toString("hex");
 
+// On Vercel the database is hosted, so a connection URL is required. Local runs ignore it.
+export const hosted = (env = process.env) => !!env.VERCEL;
+function hostedConfig(env) {
+  const value = env.DATABASE_URL || env.POSTGRES_URL;
+  if (!value) throw Error("Set DATABASE_URL in the Vercel project settings.");
+  let url;
+  try { url = new URL(value); } catch { throw Error("DATABASE_URL is not a valid PostgreSQL URL."); }
+  if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error("DATABASE_URL is not a valid PostgreSQL URL.");
+  return {
+    host: url.hostname, port: Number(url.port || 5432),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    user: decodeURIComponent(url.username), password: decodeURIComponent(url.password),
+    // Always encrypt and verify the server certificate.
+    ssl: { rejectUnauthorized: true }, connectionTimeoutMillis: 7000, idleTimeoutMillis: 5000,
+    query_timeout: 15000, max: 5, allowExitOnIdle: true,
+  };
+}
 export function localConfig(env = process.env) {
   const host = env.DB_HOST || "127.0.0.1";
   const database = env.DB_NAME || "exotic_car_care";
@@ -31,7 +48,7 @@ async function openPool(config) {
   try { await pool.query("SELECT 1"); }
   catch (err) {
     await pool.end().catch(() => {});
-    if (err.code !== "3D000") throw err;
+    if (err.code !== "3D000" || hosted()) throw err;
     // A new project may create its dedicated database. Never drop or reset any database.
     const maintenance = new pg.Client({ ...config, database: "postgres" });
     try {
@@ -47,7 +64,7 @@ async function openPool(config) {
   return pool;
 }
 export async function connect() {
-  const config = localConfig();
+  const config = hosted() ? hostedConfig(process.env) : localConfig();
   const client = await openPool(config);
   const all = async (q, ...params) => (await client.query(q, params)).rows;
   const one = async (...args) => (await all(...args))[0];
@@ -61,15 +78,18 @@ export async function connect() {
     );
   }
   try {
-    await client.query(readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8"));
+    // One implicit transaction: the lock stops parallel cold starts from migrating at the same time.
+    await client.query("SELECT pg_advisory_xact_lock(720241);\n" + readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8"));
     if (!(await one("SELECT 1 FROM users WHERE role='super_admin'"))) {
       const email = (process.env.ADMIN_EMAIL || "admin@exotic.local").trim().toLowerCase();
       const explicit = process.env.ADMIN_PASSWORD;
+      // Vercel has no persistent disk on which to save a generated password.
+      if (!explicit && hosted()) throw Error("Set ADMIN_PASSWORD (14–128 characters) in the Vercel project settings.");
       const password = explicit || randomBytes(18).toString("base64url");
       if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 14 || password.length > 128)
         throw Error("Check ADMIN_EMAIL and use an ADMIN_PASSWORD of 14–128 characters.");
       const inserted = await seed(email, password, true);
-      if (!inserted) throw Error("The initial admin email is already in use by a customer account.");
+      if (!inserted && !(await one("SELECT 1 FROM users WHERE role='super_admin'"))) throw Error("The initial admin email is already in use by a customer account.");
       if (!explicit) {
         const dir = fileURLToPath(new URL("../../.local/", import.meta.url));
         mkdirSync(dir, { recursive: true, mode: 0o700 });

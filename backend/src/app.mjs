@@ -1,7 +1,7 @@
 import express from "express";
 import { timingSafeEqual, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { derive, token } from "./db.mjs";
+import { derive, token, hosted } from "./db.mjs";
 import { validSite, upload, serve, mediaPattern } from "./media.mjs";
 import { digest, handleAccess, rateLimit } from "./access.mjs";
 export function createApp(db) {
@@ -15,13 +15,13 @@ export function createApp(db) {
       path = req.path.replace(/^\/admin\//, "/"),
       post = req.method === "POST",
       body = req.body || {};
-    const secure = false; // This application is bound to local HTTP only.
-    const origins = new Set(["http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:4173", "http://localhost:4173"]);
+    const secure = hosted(); // HTTPS on Vercel, plain HTTP on a local computer.
+    const origins = new Set(secure ? ["https://" + (req.headers["x-forwarded-host"] || req.headers.host)] : ["http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:4173", "http://localhost:4173"]);
     if (
       !["GET", "POST", "HEAD"].includes(req.method) ||
       (post && (!origins.has(req.headers.origin) ||
         (path !== "/upload" && !req.is("application/json"))))
-    ) return fail("Invalid local origin", 403);
+    ) return fail("Invalid origin", 403);
     const key = admin ? "ecc_admin" : "ecc_client",
       opts = {
         httpOnly: true,
@@ -408,7 +408,7 @@ export function createApp(db) {
     if (res.headersSent) return next(err);
     const unavailable = /^(08|57P0|ECONN|ETIMEDOUT)/.test(err.code || "") || /connection.*(terminated|timeout|closed)|timeout exceeded/i.test(err.message || "");
     res.status(unavailable ? 503 : err.status || 500).json({ error: unavailable
-      ? "Local PostgreSQL is unavailable. Start PostgreSQL and try again."
+      ? hosted() ? "The service is temporarily unavailable. Please try again shortly." : "Local PostgreSQL is unavailable. Start PostgreSQL and try again."
       : "Could not process your request. Please try again." });
   });
   return app;
