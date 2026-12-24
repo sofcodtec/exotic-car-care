@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../shared/api";
 import { stages, itemsTotal } from "../shared/schedule.mjs";
+import { day } from "../shared/Invoice";
 import "../shared/workshop.css";
 const pkr = (n) => "PKR " + n.toLocaleString("en-PK");
 const readyAt = (v) => new Date(v).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -27,9 +28,10 @@ export default function WorkshopCard({ card, visit, onChange }) {
       )}
       {open && card.ready && <p className="ws-ready">Expected ready: <strong>{readyAt(card.ready)}</strong></p>}
       <dl>
-        {[["Found in inspection", card.findings], ["Condition at check-in", card.condition], ["Items left in the car", card.belongings], ["Mileage", card.mileage && Number(card.mileage).toLocaleString("en-US") + " km"], ["Fuel", card.fuel]]
+        {[["Technician", card.technician], ["Found in inspection", card.findings], ["Condition at check-in", card.condition], ["Items left in the car", card.belongings], ["Mileage", card.mileage && Number(card.mileage).toLocaleString("en-US") + " km"], ["Fuel", card.fuel]]
           .filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
+      {card.photos?.length > 0 && <div><strong>Photos at check-in</strong><div className="ws-photos">{card.photos.map((id, i) => <a key={id} href={"/api/photo/" + id} target="_blank" rel="noreferrer"><img loading="lazy" src={"/api/photo/" + id} alt={"Your vehicle, photo " + (i + 1)} /></a>)}</div></div>}
       {card.items.length > 0 && (
         <div className="ws-items">
           <strong>Estimate</strong>
@@ -80,11 +82,17 @@ export function Claims({ claims, onChange, notify }) {
       {mine.map((c) => (
         <div className="cl-line" key={c.id}>
           <div className="cl-grow"><strong>{c.plate} · {c.model}</strong>
-            <p>{c.status === "pending" ? "Waiting for the previous owner. If they do not answer, show the registration book at the workshop." : "The previous owner declined. Show the registration book at the workshop to prove that you own it."}</p></div>
+            <p>{c.guest && c.status === "pending" ? "The workshop serviced this vehicle before. Our team will check and confirm your request." : c.status === "pending" ? "Waiting for the previous owner. If they do not answer, show the registration book at the workshop." : "The previous owner declined. Show the registration book at the workshop to prove that you own it."}</p></div>
           {c.status === "pending" && <button disabled={busy} onClick={() => act("claims/cancel", { id: c.id }, "Request cancelled")}>Cancel request</button>}
         </div>
       ))}
       {error && <p className="ws-error" role="alert">{error}</p>}
     </section>
   );
+}
+// Reminder from the latest invoice of each vehicle that is still in the garage.
+export function NextService({ invoices, cars, book }) {
+  const latest = cars.map((car) => ({ car, b: invoices.filter((i) => i.body.car?.plate === car.plate).sort((a, b) => b.body.date.localeCompare(a.body.date))[0]?.body })).filter((x) => x.b?.nextDate || x.b?.nextKm);
+  if (!latest.length) return null;
+  return <section className="cl-card" style={{ marginBottom: 22 }}><h2>Next service</h2>{latest.map(({ car, b }) => <div className="cl-line" key={car.id}><div className="cl-grow"><strong>{car.model} · {car.plate}</strong><p>{[b.nextDate && day(b.nextDate), b.nextKm && Number(b.nextKm).toLocaleString("en-US") + " km"].filter(Boolean).join(" or at ")}</p></div><button onClick={() => book({ car: car.id })}>Book</button></div>)}</section>;
 }

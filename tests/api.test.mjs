@@ -57,9 +57,9 @@ test("isolated API: role access, booking, invoicing, CMS, media and logout", asy
     assert.equal(notification.unread,true);
     assert.equal((await call("client-notifications",{ids:[notification.id]},client)).data[0].unread,false);
     assert.equal((await call("client-notifications",undefined,client)).data[0].unread,false);
-    const done = await call("admin/booking", { ...edit, version: confirmed.data.version, status: "Completed", amount: 8000, paid: 3000 }, staff);
+    const done = await call("admin/invoices/save", { email: edit.email, visitId: "job1", revision: 0, lines: [{ type: "service", name: "Oil change", qty: 1, price: 8000 }], discount: 0, payment: { amount: 3000, method: "Cash" } }, staff);
     assert.equal(done.status, 200);
-    assert.equal((await call("client-notifications",undefined,client)).data[0].title,"Service completed");
+    assert.equal((await call("client-notifications",undefined,client)).data[0].title,"Invoice ready");
     assert.equal((await call("admin/inbox",undefined,staff)).data.notifications[0].unread,false);
     const demo=await call("admin/records/inventory",{record:{name:"Demo stock",Quantity:"3",demo:"true"}},staff);
     assert.equal(demo.status,200);
@@ -112,3 +112,4 @@ test("isolated API: role access, booking, invoicing, CMS, media and logout", asy
     await dropTestDatabase(name);
   }
 });
+x

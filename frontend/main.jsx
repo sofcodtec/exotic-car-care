@@ -51,6 +51,7 @@ const screens = {
   finance: [Live, "Exotic Car Care — Finance & Invoicing"],
   "home-services": [Live, "Exotic Car Care — Home Services Dispatch"],
   inventory: [Live, "Exotic Car Care — Inventory & Parts Stock"],
+  expenses: [Live, "Exotic Car Care — Expenses"],
   reports: [Live, "Exotic Car Care — Reports & Analytics"],
   "pickup-delivery": [
     Live, "Exotic Car Care — Vehicle Pickup & Delivery",

@@ -64,8 +64,8 @@ test("job cards, estimate approval, booking times and vehicle ownership", async 
     assert.equal((await call("admin/card/save", { ...target, ...fields }, boss)).status, 409); // stale staff revision
 
     data = await mine(ali);
-    const complete = { email: target.email, id: "v1", version: data.version, status: "Completed", amount: 8000, paid: 8000 };
-    assert.equal((await call("admin/booking", complete, boss)).status, 400); // open estimate
+    const complete = { ...target, revision: 0, lines: [{ type: "service", name: "Brake pads", qty: 1, price: 8000 }], discount: 0 };
+    assert.equal((await call("admin/invoices/save", complete, boss)).status, 400); // open estimate
     const cancel = { ...data, visits: data.visits.map((v) => ({ ...v, status: "Cancelled" })) };
     assert.equal((await call("portal", cancel, ali)).status, 409);
     const [pads, polish] = (await call("workshop", null, ali)).data.cards[0].items;
@@ -90,7 +90,7 @@ test("job cards, estimate approval, booking times and vehicle ownership", async 
     assert.equal((await call("claims/decide", { id: claim.id, approve: true }, sara)).status, 404);
     assert.equal((await call("claims/decide", { id: claim.id, approve: true }, ali)).status, 409);
     data = await mine(ali);
-    assert.equal((await call("admin/booking", { ...complete, version: data.version }, boss)).status, 200);
+    assert.equal((await call("admin/invoices/save", complete, boss)).status, 200);
     assert.equal((await call("admin/claims/decide", { id: claim.id, approve: true }, tech)).status, 403);
     assert.equal((await call("admin/claims/decide", { id: claim.id, approve: true }, far)).status, 404);
     assert.equal((await call("claims/decide", { id: claim.id, approve: false }, ali)).status, 200);

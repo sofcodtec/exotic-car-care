@@ -97,3 +97,59 @@ CREATE TABLE IF NOT EXISTS vehicle_claims (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS vehicle_claims_open_idx ON vehicle_claims(plate_key,to_email) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS vehicle_claims_from_idx ON vehicle_claims(from_email);
+
+-- Full invoices. users.data->'history' keeps a short copy for the portal lists.
+CREATE SEQUENCE IF NOT EXISTS invoice_numbers START 1001;
+CREATE TABLE IF NOT EXISTS invoices (
+  id text PRIMARY KEY,
+  store_id text NOT NULL REFERENCES stores(id),
+  email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  visit_id text NOT NULL,
+  body jsonb NOT NULL,
+  revision integer NOT NULL DEFAULT 1,
+  created timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(email,visit_id)
+);
+CREATE INDEX IF NOT EXISTS invoices_store_idx ON invoices(store_id);
+-- Bills made before invoices had lines.
+INSERT INTO invoices(id,store_id,email,visit_id,body)
+SELECT h->>'id', u.store_id, u.email, COALESCE(h->>'booking',h->>'id'), jsonb_build_object(
+  'date',h->>'date','service',h->>'service','note','','warranty','','nextDate','','nextKm','','discount',0,
+  'car',COALESCE((SELECT c FROM jsonb_array_elements(u.data->'cars') c WHERE c->>'id'=h->>'car' LIMIT 1),'{}'::jsonb),
+  'lines',jsonb_build_array(jsonb_build_object('id','1','type','service','name',h->>'service','qty',1,'price',(h->>'amount')::numeric)),
+  'payments',CASE WHEN (h->>'paid')::numeric>0 THEN jsonb_build_array(jsonb_build_object('id','1','amount',(h->>'paid')::numeric,'method','Cash','date',h->>'date')) ELSE '[]'::jsonb END)
+FROM users u CROSS JOIN LATERAL jsonb_array_elements(COALESCE(u.data->'history','[]'::jsonb)) h
+WHERE NOT u.admin AND h ? 'id' AND h ? 'amount' AND h ? 'paid'
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS job_photos (
+  id uuid PRIMARY KEY,
+  email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  visit_id text NOT NULL,
+  bytes bytea NOT NULL,
+  created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS job_photos_visit_idx ON job_photos(email,visit_id);
+
+-- Salaries are visible to the owner (super admin) only.
+CREATE TABLE IF NOT EXISTS salary_rates (
+  employee_id uuid NOT NULL,
+  month text NOT NULL,
+  store_id text NOT NULL REFERENCES stores(id),
+  name text NOT NULL,
+  amount integer NOT NULL CHECK (amount>=0),
+  PRIMARY KEY(employee_id,month)
+);
+CREATE TABLE IF NOT EXISTS salary_entries (
+  id uuid PRIMARY KEY,
+  employee_id uuid NOT NULL,
+  month text NOT NULL,
+  store_id text NOT NULL REFERENCES stores(id),
+  name text NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('paid','advance','bonus','deduction')),
+  amount integer NOT NULL CHECK (amount>0),
+  date text NOT NULL,
+  note text NOT NULL DEFAULT '',
+  created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS salary_entries_store_idx ON salary_entries(store_id,month);

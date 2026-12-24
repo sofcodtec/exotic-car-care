@@ -5,6 +5,7 @@ import { derive, token, hosted } from "./db.mjs";
 import { validSite, upload, serve, mediaPattern } from "./media.mjs";
 import { handleChat, chatUnread } from "./chat.mjs";
 import { handleWorkshop, adminWorkshop, checkPlates, pendingItems, cardExists, Stop } from "./workshop.mjs";
+import { handleBilling, adminInvoices } from "./billing.mjs";
 import { validSlot } from "../../frontend/shared/schedule.mjs";
 import { digest, handleAccess, rateLimit } from "./access.mjs";
 export function createApp(db) {
@@ -175,6 +176,8 @@ export function createApp(db) {
     if (chatResult !== false) return chatResult;
     const workshopResult = await handleWorkshop({ db, req, res, fail, path, post, admin, body, user, scope });
     if (workshopResult !== false) return workshopResult;
+    const billingResult = await handleBilling({ db, res, fail, path, post, admin, body, user, scope });
+    if (billingResult !== false) return billingResult;
     const conflict = () =>
       fail("Another change was saved. Reload before editing.", 409);
     async function save(email, data) {
@@ -283,7 +286,7 @@ export function createApp(db) {
       const messages = messageRows.map(m=>({...m.body,id:m.id,created:m.created}));
       const customers = customerRows.map(c=>c.data);
       const seen = new Set(reads.map(r=>r.notification_id));
-      const { cards, claims } = await adminWorkshop(db, scope);
+      const { cards, claims, photos } = await adminWorkshop(db, scope);
       const notifications = [
         ...cards.filter(c=>c.body.answered).map(c=>({id:"card:"+digest(JSON.stringify([c.email,c.visit_id,c.body.answered])),title:"Customer answered an estimate",detail:customers.find(x=>x.profile.email===c.email)?.profile.name||c.email,date:c.body.answered,route:"bookings"})),
         ...claims.filter(c=>c.status==="pending").map(c=>({id:"claim:"+c.id,title:"Vehicle claim",detail:c.car.plate+" · "+c.to_name,date:new Date(c.created).toISOString(),route:"vehicles"})),
@@ -301,7 +304,7 @@ export function createApp(db) {
       }
       const rows=await all("SELECT * FROM records WHERE store_id=$1 ORDER BY updated DESC",scope);
       const records=Object.fromEntries(["inventory","employees","jobs","campaigns","expenses","suppliers","settings"].map(kind=>[kind,rows.filter(r=>r.kind===kind)]));
-      return res.json({messages,customers,notifications,records,cards,claims,chatUnread:await chatUnread(db,scope)});
+      return res.json({messages,customers,notifications,records,cards,claims,photos,invoices:await adminInvoices(db,scope),chatUnread:await chatUnread(db,scope)});
     }
     // The public brand website, theme, and published gallery are shared across stores.
     if (["/upload","/site","/theme"].includes(path) && user.role !== "super_admin")
@@ -346,7 +349,7 @@ export function createApp(db) {
       return res.json({ brand, ink, surface });
     }
     if (post && path === "/booking") {
-      const { email, id, status, amount, paid } = body;
+      const { email, id, status } = body;
       const data = (
         await one("SELECT data FROM users WHERE email=$1 AND NOT admin AND store_id=$2", email, scope)
       )?.data;
@@ -354,38 +357,15 @@ export function createApp(db) {
       if (!v || body.version !== data.version) return conflict();
       const transitions = {
         Requested: ["Confirmed", "Cancelled"],
-        Confirmed: ["Completed", "Cancelled"],
-        Completed: ["Completed"],
+        // saveInvoice in billing.mjs completes a booking.
+        Confirmed: ["Cancelled"],
       };
       if (!transitions[v.status]?.includes(status))
         return fail("Invalid booking status");
       if (status === "Cancelled" && v.status === "Confirmed" && (await pendingItems(db, email, id)))
         return fail("Remove the open estimate lines before you cancel this booking.");
-      if (status === "Completed" && (await pendingItems(db, email, id)))
-        return fail("The customer has not answered every estimate line yet.");
-      if (status === "Completed") {
-        const invoice = data.history.find((r) => r.booking === id);
-        if (
-          ![amount, paid].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-          paid > amount ||
-          (invoice && (amount !== invoice.amount || paid < invoice.paid))
-        )
-          return fail("Check invoice amounts.");
-        if (invoice) invoice.paid = paid;
-        else
-          data.history.unshift({
-            id: "INV-" + randomUUID().slice(0, 8).toUpperCase(),
-            booking: id,
-            car: v.car,
-            date: v.date,
-            service: v.service,
-            amount,
-            paid,
-          });
-      }
-      const previous=v.status;
       v.status = status;
-      const title=status==="Confirmed"?"Appointment approved":status==="Cancelled"?"Appointment cancelled":previous==="Completed"?"Payment updated":"Service completed";
+      const title=status==="Confirmed"?"Appointment approved":"Appointment cancelled";
       data.notifications=[{id:"client:"+randomUUID(),title,detail:v.service+" · "+v.date+" at "+v.time,created:new Date().toISOString()},...(data.notifications||[])];
       return save(email, data);
     }

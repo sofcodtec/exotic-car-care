@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { rateLimit, emailValue, canManage } from "./access.mjs";
+import { clientInvoices } from "./billing.mjs";
 import { stages, plateKey, workshopNow } from "../../frontend/shared/schedule.mjs";
 
 // Stops a transaction and sends a clear message to the user.
@@ -7,13 +8,13 @@ export class Stop extends Error {
   constructor(message, status = 400, code) { super(message); this.status = status; this.code = code; }
 }
 const activeCar = (car, key) => !car.transferred && plateKey(car.plate) === key;
-const holdersSql = `SELECT email,name,store_id FROM users WHERE NOT admin AND EXISTS (
+export const holdersSql = `SELECT email,name,store_id FROM users WHERE NOT admin AND EXISTS (
   SELECT 1 FROM jsonb_array_elements(data->'cars') c
   WHERE regexp_replace(upper(c->>'plate'),'[^A-Z0-9]','','g')=$1 AND c->>'transferred' IS NULL)`;
 // Every change to who holds a plate takes this lock first.
-const lockPlates = (q) => q.all("SELECT pg_advisory_xact_lock(720242)");
+export const lockPlates = (q) => q.all("SELECT pg_advisory_xact_lock(720242)");
 
-async function notify(q, email, title, detail) {
+export async function notify(q, email, title, detail) {
   const item = { id: "client:" + randomUUID(), title, detail, created: new Date().toISOString() };
   await q.all(`UPDATE users SET data = data || jsonb_build_object(
       'notifications', $1::jsonb || COALESCE(data->'notifications','[]'::jsonb),
@@ -46,12 +47,13 @@ async function transfer(q, { key, from, to, car, claimId, by }) {
     throw new Stop("This vehicle is at the workshop now. Finish the current job first.", 409);
   for (const v of open) v.status = "Cancelled";
   const earlier = await q.one("SELECT history FROM vehicle_claims WHERE to_email=$1 AND car_id=$2 AND status='approved' ORDER BY decided DESC LIMIT 1", from, oldCar.id);
+  const bills = await q.all("SELECT id,body FROM invoices WHERE email=$1", from);
   // Service facts only: no name, contact details or prices of the previous owner.
   const history = [
     ...old.history.filter((r) => r.car === oldCar.id).map((r) => {
       const card = cards.find((c) => c.visit_id === r.booking)?.body;
       return { date: r.date, service: r.service, mileage: card?.mileage || "", findings: card?.findings || "",
-        work: (card?.items || []).filter((i) => i.status === "approved").map((i) => i.name) };
+        work: (bills.find((b) => b.id === r.id)?.body.lines || []).map((l) => l.name) };
     }),
     ...(earlier?.history || []),
   ];
@@ -72,14 +74,33 @@ async function transfer(q, { key, from, to, car, claimId, by }) {
   await notify(q, to, "Vehicle added to your garage", newCar.plate + " and its service history are now in your account.");
 }
 
+// Moves everything of a walk-in customer into the account that the same person opened later.
+export async function mergeGuest(q, { guest, email, scope }) {
+  const rows = await q.all("SELECT email,data FROM users WHERE email=ANY($1) AND NOT admin AND store_id=$2 ORDER BY email FOR UPDATE", [guest, email], scope);
+  const from = rows.find((r) => r.email === guest)?.data, to = rows.find((r) => r.email === email)?.data;
+  if (!from?.guest || !to || to.guest) throw new Stop("Choose a walk-in customer and a registered customer of this workshop.");
+  const merged = {
+    ...to, cars: [...to.cars, ...from.cars], visits: [...to.visits, ...from.visits],
+    history: [...to.history, ...from.history].sort((a, b) => b.date.localeCompare(a.date)), version: to.version + 1,
+  };
+  if (!to.profile.phone) merged.profile = { ...to.profile, phone: from.profile.phone };
+  await q.all("UPDATE users SET data=$1 WHERE email=$2", JSON.stringify(merged), email);
+  for (const table of ["job_cards", "invoices", "job_photos"]) await q.all("UPDATE " + table + " SET email=$1 WHERE email=$2", email, guest);
+  await q.all("DELETE FROM vehicle_claims WHERE from_email=$1 AND to_email=$2", guest, email);
+  await q.all("UPDATE vehicle_claims SET to_email=$1 WHERE to_email=$2", email, guest);
+  await q.all("UPDATE vehicle_claims SET from_email=$1 WHERE from_email=$2", email, guest);
+  await q.all("DELETE FROM users WHERE email=$1", guest);
+  await notify(q, email, "Earlier visits added", "Your earlier vehicles, services and invoices are now in your account.");
+}
 export async function adminWorkshop(db, scope) {
-  const [cards, claims] = await Promise.all([
+  const [cards, claims, photos] = await Promise.all([
     db.all("SELECT j.email,j.visit_id,j.body,j.updated FROM job_cards j JOIN users u USING(email) WHERE u.store_id=$1", scope),
-    db.all(`SELECT c.id,c.plate_key,c.car,c.status,c.created,c.from_email,f.name AS from_name,c.to_email,t.name AS to_name
+    db.all(`SELECT c.id,c.plate_key,c.car,c.status,c.created,c.from_email,f.data ? 'guest' AS from_guest,f.name AS from_name,c.to_email,t.name AS to_name
       FROM vehicle_claims c JOIN users f ON f.email=c.from_email JOIN users t ON t.email=c.to_email
       WHERE (f.store_id=$1 OR t.store_id=$1) AND c.status IN ('pending','declined') ORDER BY c.created DESC LIMIT 100`, scope),
+    db.all("SELECT p.id,p.email,p.visit_id FROM job_photos p JOIN users u USING(email) WHERE u.store_id=$1 ORDER BY p.created", scope),
   ]);
-  return { cards, claims };
+  return { cards, claims, photos };
 }
 export async function pendingItems(db, email, visit) {
   const row = await db.one("SELECT body FROM job_cards WHERE email=$1 AND visit_id=$2", email, visit);
@@ -114,6 +135,7 @@ async function saveCard(q, { body, user, scope }) {
   const same = (a, b) => JSON.stringify(a.map((i) => [i.id, i.name, i.price])) === JSON.stringify(b.map((i) => [i.id, i.name, i.price]));
   const asked = pending.length > 0 && !same(pending, (old?.items || []).filter((i) => i.status === "pending"));
   const card = {
+    technician: text(body.technician ?? old?.technician ?? "", 100),
     stage: asked ? "Waiting approval" : body.stage,
     mileage, ready,
     fuel: text(body.fuel, 30), condition: text(body.condition, 1500), belongings: text(body.belongings, 500), findings: text(body.findings, 3000),
@@ -156,16 +178,19 @@ export async function handleWorkshop({ db, req, res, fail, path, post, admin, bo
   const id = typeof body.id === "string" && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : null;
   try {
     if (path === "/workshop") {
-      const [cards, claims] = await Promise.all([
+      const [cards, claims, photos, invoices] = await Promise.all([
         db.all("SELECT visit_id,body FROM job_cards WHERE email=$1", user.email),
-        db.all(`SELECT c.id,c.car,c.status,c.car_id,c.history,c.to_email=$1 AS mine,CASE WHEN c.from_email=$1 THEN t.name END AS name
-          FROM vehicle_claims c JOIN users t ON t.email=c.to_email
+        db.all(`SELECT c.id,c.car,c.status,c.car_id,c.history,c.to_email=$1 AS mine,f.data ? 'guest' AS guest,CASE WHEN c.from_email=$1 THEN t.name END AS name
+          FROM vehicle_claims c JOIN users t ON t.email=c.to_email JOIN users f ON f.email=c.from_email
           WHERE c.to_email=$1 OR (c.from_email=$1 AND c.status='pending') ORDER BY c.created DESC LIMIT 100`, user.email),
+        db.all("SELECT id,visit_id FROM job_photos WHERE email=$1 ORDER BY created", user.email),
+        clientInvoices(db, user.email),
       ]);
       // The previous owner sees only the plate and model, not the claimant's entries.
       return res.json({
-        cards: cards.map(({ visit_id, body: { staffRevision, staffName, ...card } }) => ({ visit_id, ...card })),
-        claims: claims.map((c) => ({ id: c.id, plate: c.car.plate, model: c.car.model, status: c.status, mine: c.mine, name: c.name || undefined, carId: c.car_id, history: c.mine ? c.history : [] })),
+        cards: cards.map(({ visit_id, body: { staffRevision, staffName, ...card } }) => ({ visit_id, ...card, photos: photos.filter((p) => p.visit_id === visit_id).map((p) => p.id) })),
+        invoices,
+        claims: claims.map((c) => ({ id: c.id, plate: c.car.plate, model: c.car.model, status: c.status, mine: c.mine, guest: c.guest, name: c.name || undefined, carId: c.car_id, history: c.mine ? c.history : [] })),
       });
     }
     if (path === "/card/save") return res.json(await db.tx((q) => saveCard(q, { body, user, scope })));
@@ -207,6 +232,10 @@ export async function handleWorkshop({ db, req, res, fail, path, post, admin, bo
         if (!allowed) throw new Stop("Request not found.", 404);
         // After the owner declines, a workshop admin may still approve with the registration book.
         if (claim.status !== "pending" && !(admin && body.approve && claim.status === "declined")) throw new Stop("This request is already closed.", 409);
+        if (body.approve && body.link === true) {
+          if (!admin) throw new Stop("Access denied", 403);
+          return mergeGuest(q, { guest: claim.from_email, email: claim.to_email, scope });
+        }
         if (body.approve)
           return transfer(q, { key: claim.plate_key, from: claim.from_email, to: claim.to_email, car: claim.car, claimId: claim.id, by: user.email });
         await q.all("UPDATE vehicle_claims SET status='declined',decided_by=$1,decided=now() WHERE id=$2", user.email, claim.id);

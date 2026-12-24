@@ -1,0 +1,72 @@
+.inv{background:#fff;color:#15181b;font-size:14px;line-height:1.5;display:grid;gap:18px;padding:22px;border-radius:10px;min-width:0;text-align:left}
+.inv span,.inv small{display:block;background:none!important;color:#4c545a!important;padding:0!important;font-size:13px}
+.inv p{color:#15181b!important;margin:0}
+.inv-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:2px solid #e1b34d;padding-bottom:14px}
+.inv-head img{width:132px;border-radius:6px}
+.inv-head>div{flex:1;min-width:130px;overflow-wrap:anywhere}
+.inv-title{text-align:right}
+.inv-title h2{font-size:22px;font-weight:800;margin:0;color:#15181b;border:0;padding:0}
+.inv-who{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow-wrap:anywhere}
+.inv strong{font-weight:700}
+.inv-lines{width:100%;border-collapse:collapse}
+.inv-lines th{font-size:12px;text-align:left;color:#4c545a;border-bottom:1px solid #cfd3d6;padding:6px 6px 6px 0}
+.inv-lines td{padding:9px 6px 9px 0;border-bottom:1px solid #e8eaeb;overflow-wrap:anywhere;vertical-align:top}
+.inv-lines td small{display:inline}
+.inv-lines :is(th,td):not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inv-sums{margin:0 0 0 auto;width:min(340px,100%);display:grid;gap:6px}
+.inv-sums>div{display:flex;justify-content:space-between;gap:12px}
+.inv-sums dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inv-sums .big{font-weight:800;font-size:16px;border-top:1px solid #cfd3d6;padding-top:6px}
+.inv-notes{display:grid;gap:4px;border-top:1px solid #e8eaeb;padding-top:12px;white-space:pre-wrap}
+.inv footer{padding:0!important;text-align:center;color:#4c545a;font-size:13px}
+.ecc-dialog{width:min(760px,96vw);max-width:none!important;max-height:94dvh;margin:auto;padding:14px!important;border:0;border-radius:14px;background:var(--ad-card,var(--paper,#fff));color:inherit}
+.ecc-dialog::backdrop{background:#0009}
+.ecc-dialog>.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:12px}
+.ecc-print{display:none}
+@media print{body:has(>.ecc-print){background:#fff!important}body:has(>.ecc-print)>*:not(.ecc-print){display:none!important}.ecc-print{display:block}.ecc-print .inv{padding:0}@page{margin:14mm}}
+.ws-photos{display:flex;gap:8px;flex-wrap:wrap}
+.ws-photos figure{position:relative;margin:0}
+.ws-photos img{width:92px;height:92px;object-fit:cover;border-radius:8px;display:block}
+.ws-photos figure button{position:absolute;top:4px;right:4px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#000b;color:#fff}
+.bill-lines{display:grid;gap:8px}
+.bill-line{display:grid;grid-template-columns:110px minmax(0,1fr) 72px 110px 100px 36px;gap:8px;align-items:center}
+.bill-line>*{width:100%}
+.bill-line b{text-align:right;font-variant-numeric:tabular-nums}
+.bill-sums{display:grid;gap:6px;margin-left:auto;width:min(320px,100%);font-size:14px}
+.bill-sums>div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.bill-sums .big{font-weight:800;font-size:16px;border-top:1px solid var(--ad-line);padding-top:8px}
+.bill-sums input{width:120px;text-align:right}
+.bill-sums select{width:150px}
+.bill-sums label{white-space:nowrap}
+.ecc-ad-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.ecc-ad-form legend{font-size:11px;font-weight:700;color:var(--ad-muted);margin-bottom:5px}
+.ecc-ad-form .wide{grid-column:1/-1}
+.ecc-ad-form textarea,.ecc-ad-form select{width:100%}
+.job-services{display:flex;flex-wrap:wrap;gap:8px}
+.ecc-ad-form .job-services label{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--ad-line);border-radius:8px;background:var(--ad-card);color:var(--ad-text);font-size:12px}
+.job-services input{width:18px;height:18px}
+.job-found{padding:12px 14px;border-radius:8px;background:var(--ad-card);border:1px solid var(--ad-line);font-size:13px}
+.ecc-ad-shell-note{color:var(--ad-muted);font-size:12px;padding:12px 18px}
+.month-pick{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.ecc-chart{--c1:#257de0;--c2:#f47230}
+.dark .ecc-chart{--c1:#338ced;--c2:#e76624}
+.hbars{display:grid;gap:12px;padding:18px}
+.hbar{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr);gap:12px;align-items:center;font-size:13px}
+.hbar>div{display:flex;align-items:center;gap:8px;min-width:0}
+.hbar i{display:block;height:16px;min-width:2px;background:var(--c1);border-radius:0 4px 4px 0}
+.hbar b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.vbars{display:flex;gap:6px;height:210px;padding:18px 18px 0}
+.vbars>button{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;cursor:default;font-size:12px;color:var(--ad-muted)}
+.vbars>button>span:first-child{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--ad-line);width:100%}
+.vbars i{width:min(24px,40%);border-radius:4px 4px 0 0}
+.vbars .a,.chart-key .a{background:var(--c1)}
+.vbars .b,.chart-key .b{background:var(--c2)}
+.vbars .label{padding:8px 0 0;text-align:center}
+.vbars .tip{display:none;position:absolute;bottom:34px;left:50%;transform:translateX(-50%);z-index:5;width:max-content;padding:10px 12px;border-radius:8px;background:var(--ad-card);color:var(--ad-text);border:1px solid var(--ad-line);box-shadow:0 8px 24px #0003;text-align:left;line-height:1.7}
+.vbars>button:is(:hover,:focus-visible) .tip{display:block}
+.vbars>button:first-child .tip{left:0;transform:none}
+.vbars>button:last-child .tip{left:auto;right:0;transform:none}
+.chart-key{display:flex;gap:18px;padding:14px 18px 0;font-size:12px}
+.chart-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){.bill-line{grid-template-columns:minmax(0,1fr) 64px 100px 36px;padding-bottom:10px;border-bottom:1px solid var(--ad-line)}.bill-line>:nth-child(2){grid-column:1/-1;grid-row:1}.bill-line b{display:none}.inv{padding:14px}.inv-title{text-align:left}.ecc-ad-form{grid-template-columns:1fr!important}}

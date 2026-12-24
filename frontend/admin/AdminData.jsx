@@ -32,3 +32,7 @@ export const money=n=>"PKR "+Number(n||0).toLocaleString("en-PK");
 export const visitsOf=data=>(data?.customers||[]).flatMap(c=>(c.visits||[]).map(v=>({c,v,car:c.cars.find(x=>x.id===v.car)}))).sort((a,b)=>(b.v.date+" "+b.v.time).localeCompare(a.v.date+" "+a.v.time));
 export const invoicesOf=data=>(data?.customers||[]).flatMap(c=>(c.history||[]).map(r=>({c,r}))).sort((a,b)=>b.r.date.localeCompare(a.r.date));
 export const lowStock=data=>(data?.records?.inventory||[]).filter(r=>r.body.Quantity!==""&&Number.isFinite(+r.body.Quantity)&&+r.body.Quantity<=3);
+
+// Customers without an account have an internal key in place of an email.
+export const contactOf=c=>({name:c?.profile.name||"Customer",phone:c?.profile.phone||"",email:c?.guest?c.guest.email:c?.profile.email||""});
+export const technicians=data=>[...new Set((data?.records?.employees||[]).filter(r=>r.body.demo!=="true").map(r=>r.body.name))];

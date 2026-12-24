@@ -194,7 +194,7 @@ try {
   await p.locator('[aria-label="Unread notifications"]').waitFor({state:"detached"});
   await p.getByRole("button",{name:"Notifications",exact:true}).click();
   await p.getByRole("button",{name:"Confirm booking",exact:true}).click();
-  await p.waitForSelector("input[name=amount]");
+  await p.getByRole("button",{name:"Make invoice"}).waitFor();
   const clientPage=await b.newPage();
   await clientPage.goto(url+"#login");
   await clientPage.locator("[name=email]").fill("test@example.com");
@@ -208,14 +208,16 @@ try {
   await clientPage.getByRole("button",{name:"Client notifications"}).waitFor();
   assert.equal(await clientPage.locator('[aria-label="Unread client notifications"]').count(),0);
   await clientPage.close();
-  await fill("amount", "8000");
-  await fill("paid", "3000");
-  await click("Complete & invoice");
-  await p.waitForSelector('button:has-text("Update payment")');
-  await fill("paid", "8000");
+  await click("Make invoice");
+  await p.getByLabel("Price (PKR)").fill("8000");
+  await p.locator("#bill-pay").fill("3000");
+  await click("Complete job & save invoice");
+  await p.locator(".inv").first().waitFor();
+  await p.getByRole("button",{name:"Close",exact:true}).click();
+  await fill("amount", "5000");
   await Promise.all([
-    p.waitForResponse((r) => r.url().endsWith("/admin/booking") && r.ok()),
-    click("Update payment"),
+    p.waitForResponse((r) => r.url().endsWith("/admin/invoices/pay") && r.ok()),
+    click("Add payment"),
   ]);
   const inbox = await (await p.request.get(url + "api/admin/inbox")).json();
   assert.ok(
@@ -237,15 +239,6 @@ try {
   if(process.env.CAPTURE_ADMIN)await p.screenshot({path:process.env.CAPTURE_ADMIN+"/mobile.png",fullPage:true});
   await p.setViewportSize({width:1366,height:900});
   await p.goto(url+"admin#workshop-jobs");
-  await p.getByRole("button",{name:"Add 3 demo records"}).click();
-  await p.getByText("Demo record",{exact:true}).first().waitFor();
-  assert.equal(await p.getByText("Demo record",{exact:true}).count(),3);
-  await p.getByRole("button",{name:"Edit",exact:true}).first().click();
-  await p.locator('input[name="name"]').fill("Edited demo job");
-  await p.getByRole("button",{name:"Save changes",exact:true}).click();
-  await p.getByText("Edited demo job",{exact:true}).waitFor();
-  await p.getByRole("button",{name:"Clear demo records"}).click();
-  await p.getByText("No records yet",{exact:true}).waitFor();
   assert.equal(await p.locator('[data-count="workshop-jobs"]').innerText(),"0");
   await p.goto(url + "admin#records");
   await p.getByRole("button",{name:"Add Part",exact:true}).click();

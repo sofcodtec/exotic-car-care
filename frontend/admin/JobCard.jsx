@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import { api } from "../shared/api";
 import { stages, itemsTotal } from "../shared/schedule.mjs";
-import { useAdminData, money } from "./AdminData";
+import { useAdminData, money, technicians } from "./AdminData";
+import PickOrType from "./PickOrType";
+import JobPhotos from "./JobPhotos";
 import { Icon } from "./AdminShell";
 import "../shared/workshop.css";
-const blank = { stage: "Received", mileage: "", fuel: "", condition: "", belongings: "", findings: "", ready: "", items: [], staffRevision: 0 };
+const blank = { stage: "Received", mileage: "", fuel: "", condition: "", belongings: "", findings: "", ready: "", technician: "", items: [], staffRevision: 0 };
 const fuels = ["", "Empty", "1/4", "1/2", "3/4", "Full"];
 const draftOf = (card) => ({ ...card, items: card.items.filter((i) => i.status === "pending").map((i) => ({ ...i, price: String(i.price) })) });
 
 // Check-in, inspection and estimate for one booking. The customer answers in the portal.
 export default function JobCard({ customer, visit, card }) {
-  const { update } = useAdminData();
+  const { data, update } = useAdminData();
   const saved = card || blank, editable = visit.status === "Confirmed";
   const [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [done, setDone] = useState("");
   const answered = saved.items.filter((i) => i.status !== "pending"), waiting = saved.items.filter((i) => i.status === "pending");
@@ -26,16 +28,17 @@ export default function JobCard({ customer, visit, card }) {
   }
   function save(e) {
     e.preventDefault();
-    const { stage, mileage, fuel, condition, belongings, findings, ready, staffRevision } = draft;
+    const { stage, mileage, technician, fuel, condition, belongings, findings, ready, staffRevision } = draft;
     const items = draft.items.filter((i) => i.name.trim() || i.price !== "").map((i) => ({ id: i.id, name: i.name, price: Number(i.price) }));
-    send("card/save", { stage, mileage, fuel, condition, belongings, findings, ready, staffRevision, items }, items.length ? "Saved. The customer can answer the estimate in the portal." : "Job card saved.");
+    send("card/save", { stage, mileage, technician, fuel, condition, belongings, findings, ready, staffRevision, items }, items.length ? "Saved. The customer can answer the estimate in the portal." : "Job card saved.");
   }
   if (!card && !editable) return null;
   return (
     <div className="ad-job">
       <div className="ecc-ad-chart-label"><div><strong>Job card</strong><small style={{ display: "block" }}>{card ? card.stage + (card.staffName ? " · " + card.staffName : "") : "Vehicle not received yet"}</small></div>
         {editable && !draft && <button className="ecc-ad-btn primary" onClick={() => { setDone(""); setError(""); setDraft(draftOf(saved)); }}>{card ? "Update job card" : "Receive vehicle"}</button>}</div>
-      {!draft && card && [["Findings", card.findings], ["Condition", card.condition], ["Belongings", card.belongings], ["Mileage", card.mileage && card.mileage + " km"], ["Fuel", card.fuel], ["Expected ready", card.ready.replace("T", " ")]].filter(([, v]) => v).map(([k, v]) => <div key={k}><small>{k}</small><div style={{ whiteSpace: "pre-wrap" }}>{v}</div></div>)}
+      {!draft && card && [["Technician", card.technician], ["Findings", card.findings], ["Condition", card.condition], ["Belongings", card.belongings], ["Mileage", card.mileage && card.mileage + " km"], ["Fuel", card.fuel], ["Expected ready", card.ready.replace("T", " ")]].filter(([, v]) => v).map(([k, v]) => <div key={k}><small>{k}</small><div style={{ whiteSpace: "pre-wrap" }}>{v}</div></div>)}
+      {card && <JobPhotos customer={customer} visit={visit} />}
       {(answered.length > 0 || (!draft && waiting.length > 0)) && (
         <div className="ws-items">
           {[...answered, ...(draft ? [] : waiting)].map((i) => (
@@ -55,6 +58,7 @@ export default function JobCard({ customer, visit, card }) {
             <label className="wide">Condition at check-in (scratches, dents)<textarea rows={2} maxLength={1500} value={draft.condition} onChange={(e) => set("condition", e.target.value)} /></label>
             <label className="wide">Items left in the car<textarea rows={1} maxLength={500} value={draft.belongings} onChange={(e) => set("belongings", e.target.value)} /></label>
             <label className="wide">Found in test drive and inspection<textarea rows={3} maxLength={3000} value={draft.findings} onChange={(e) => set("findings", e.target.value)} /></label>
+            <label>Technician<PickOrType label="Technician" options={technicians(data)} value={draft.technician} onChange={(v) => set("technician", v)} empty="Not assigned" /></label>
             <label>Expected ready<input type="datetime-local" value={draft.ready} onChange={(e) => set("ready", e.target.value)} /></label>
           </div>
           <div className="ad-job-lines"><strong>Estimate lines for approval</strong><small>Add a line for each repair, part or new problem. The customer approves or declines each one.</small>

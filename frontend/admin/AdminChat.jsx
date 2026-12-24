@@ -39,7 +39,7 @@ export default function AdminChat() {
     refresh();
   }
   const started = new Set((threads || []).map((t) => t.email));
-  const people = [...(threads || []), ...(data?.customers || []).filter((c) => !started.has(c.profile.email)).map((c) => ({ email: c.profile.email, name: c.profile.name, unread: 0 }))]
+  const people = [...(threads || []), ...(data?.customers || []).filter((c) => !c.guest && !started.has(c.profile.email)).map((c) => ({ email: c.profile.email, name: c.profile.name, unread: 0 }))]
     .filter((p) => (p.name + " " + p.email).toLowerCase().includes(query.trim().toLowerCase()));
   const person = people.find((p) => p.email === email) || (threads || []).find((t) => t.email === email);
   return (

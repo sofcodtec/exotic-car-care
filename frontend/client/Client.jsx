@@ -3,7 +3,8 @@ import { api } from "../shared/api";
 import React, { useState, useEffect, useRef } from "react";
 import "./client.css";
 import { ChatWindow, usePolling } from "../shared/Chat";
-import WorkshopCard, { Claims } from "./WorkshopCard";
+import InvoiceView, { Printable } from "../shared/Invoice";
+import WorkshopCard, { Claims, NextService } from "./WorkshopCard";
 import { slots, slotOpen, firstDay, workshopNow, joinServices, splitServices, customOnly } from "../shared/schedule.mjs";
 import ClientNotifications from "./ClientNotifications";
 
@@ -91,7 +92,7 @@ export default function Client({
     [pickedDay, setPickedDay] = useState(""),
     [formError, setFormError] = useState(""),
     [taken, setTaken] = useState(null),
-    [workshop, setWorkshop] = useState({ cards: [], claims: [] });
+    [workshop, setWorkshop] = useState({ cards: [], claims: [], invoices: [] });
   const { profile, visits, history } = data;
   // Transferred vehicles stay in the data for old invoices only.
   const cars = data.cars.filter((c) => !c.transferred);
@@ -361,8 +362,9 @@ export default function Client({
           <p>
             {r.amount === r.paid ? "Paid" : money(r.amount - r.paid) + " due"}
           </p>
+          {page === 4 && r.amount > r.paid && workshop.invoices.some((i) => i.id === r.id && !i.body.approved) && <small>Please approve</small>}
         </div>
-        <button onClick={() => open({ type: "invoice", item: r })}>
+        <button onClick={() => { setFormError(""); open({ type: "invoice", item: r }); }}>
           Invoice
         </button>
       </div>
@@ -452,6 +454,7 @@ export default function Client({
             bookBtn
           )}
         </div>
+        {!page && <NextService invoices={workshop.invoices} cars={cars} book={book} />}
         {!page && (
           <Overview
             cars={cars}
@@ -557,29 +560,16 @@ export default function Client({
           }}
         >
           {modal.type === "invoice" ? (
-            <div className="cl-stack">
-              <h2>Exotic Car Care</h2>
-              <p>
-                {profile.name} · {date(item.date)}
-              </p>
-              <strong>
-                {car(item.car).model} · {car(item.car).plate}
-              </strong>
-              <p>{item.service}</p>
-              <div className="cl-row">
-                Total<strong>{money(item.amount)}</strong>
-              </div>
-              <div className="cl-row">
-                Paid<strong>{money(item.paid)}</strong>
-              </div>
-              <div className="cl-row">
-                Balance due<strong>{money(item.amount - item.paid)}</strong>
-              </div>
-              <p>Exotic Car Care invoice</p>
-              <button className="cl-btn" onClick={() => window.print()}>
-                Print / Save PDF
-              </button>
-            </div>
+            (() => {
+              const invoice = workshop.invoices.find((i) => i.id === item.id);
+              if (!invoice) return <p>Loading invoice…</p>;
+              return <div className="cl-stack">
+                <Printable><InvoiceView invoice={invoice} customer={profile} site={session.site || initialSite} workshop={session.stores?.find((s) => s.id === session.storeId)} /></Printable>
+                {invoice.body.approved ? <p>You approved this invoice.</p> : <button className="cl-btn" onClick={async () => { try { await api("invoices/approve", { id: invoice.id, revision: invoice.revision }); notify("Invoice approved"); } catch (err) { setFormError(err.message); } refreshWorkshop(); }}>Approve invoice</button>}
+                {formError && <p className="ws-error" role="alert">{formError}</p>}
+                <button onClick={() => window.print()}>Print / Save PDF</button>
+              </div>;
+            })()
           ) : modal.type === "cancel" ? (
             <>
               <p>

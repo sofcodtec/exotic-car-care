@@ -11,7 +11,7 @@ export default function VehicleClaims() {
   for (const c of data.customers) for (const car of c.cars) {
     if (car.transferred) continue;
     const key = plateKey(car.plate);
-    plates.set(key, [...(plates.get(key) || []), { name: c.profile.name, email: c.profile.email, plate: car.plate }]);
+    plates.set(key, [...(plates.get(key) || []), { name: c.profile.name, email: c.profile.email, guest: !!c.guest, plate: car.plate }]);
   }
   const doubles = [...plates.values()].filter((v) => v.length > 1);
   if (!data.claims.length && !doubles.length) return null;
@@ -27,12 +27,12 @@ export default function VehicleClaims() {
       {error && <div className="ecc-ad-alert" role="alert">{error}</div>}
       <div className="ecc-ad-table-wrap"><table className="ecc-ad-table"><thead><tr><th>Vehicle</th><th>Situation</th><th>Actions</th></tr></thead><tbody>
         {data.claims.map((c) => <tr key={c.id}><td><strong>{c.car.plate}</strong><small>{c.car.model}</small></td>
-          <td><strong>{c.to_name}</strong> claims it from <strong>{c.from_name}</strong><small>{c.to_email} · from {c.from_email}</small><small>{c.status === "pending" ? "Waiting for the previous owner" : "Previous owner declined"}</small></td>
-          <td>{canDecide && <div className="ecc-ad-actions"><button className="ecc-ad-btn small primary" disabled={busy} onClick={() => act("claims/decide", { id: c.id, approve: true }, "Transfer " + c.car.plate + " to " + c.to_name + "? Check the registration book first.")}>Transfer to {c.to_name}</button>
+          <td><strong>{c.to_name}</strong> claims it from <strong>{c.from_name}</strong><small>{c.to_email} · from {c.from_guest ? "a customer without an account" : c.from_email}</small><small>{c.from_guest ? "The previous owner has no account, so you decide" : c.status === "pending" ? "Waiting for the previous owner" : "Previous owner declined"}</small></td>
+          <td>{canDecide && <div className="ecc-ad-actions">{c.from_guest && <button className="ecc-ad-btn small primary" disabled={busy} onClick={() => act("claims/decide", { id: c.id, approve: true, link: true }, "Is " + c.from_name + " the same person as " + c.to_name + "? All earlier jobs and invoices move to this account.")}>Same person: link all</button>}<button className="ecc-ad-btn small primary" disabled={busy} onClick={() => act("claims/decide", { id: c.id, approve: true }, "Transfer " + c.car.plate + " to " + c.to_name + "? Check the registration book first.")}>Transfer to {c.to_name}</button>
             {c.status === "pending" && <button className="ecc-ad-btn small danger" disabled={busy} onClick={() => act("claims/decide", { id: c.id, approve: false }, "Decline this request?")}>Decline</button>}</div>}</td></tr>)}
         {doubles.map((d) => <tr key={d[0].plate}><td><strong>{d[0].plate}</strong><small>Registered {d.length} times</small></td>
-          <td>{d.map((h) => <small key={h.email}>{h.name} · {h.email}</small>)}</td>
-          <td>{canDecide && <div className="ecc-ad-actions">{d.map((h) => <button key={h.email} className="ecc-ad-btn small" disabled={busy} onClick={() => act("claims/resolve", { plate: h.plate, email: h.email }, "Keep " + h.plate + " only with " + h.name + " (" + h.email + ")?")}>Owner is {h.name}</button>)}</div>}</td></tr>)}
+          <td>{d.map((h) => <small key={h.email}>{h.name}{h.guest ? " · no account" : " · " + h.email}</small>)}</td>
+          <td>{canDecide && <div className="ecc-ad-actions">{d.map((h) => <button key={h.email} className="ecc-ad-btn small" disabled={busy} onClick={() => act("claims/resolve", { plate: h.plate, email: h.email }, "Keep " + h.plate + " only with " + h.name + "?")}>Owner is {h.name}</button>)}</div>}</td></tr>)}
       </tbody></table></div>
     </section>
   );
