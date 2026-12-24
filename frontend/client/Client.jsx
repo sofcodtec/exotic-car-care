@@ -4,8 +4,13 @@ import React, { useState, useEffect, useRef } from "react";
 import "./client.css";
 import { ChatWindow, usePolling } from "../shared/Chat";
 import InvoiceView, { Printable } from "../shared/Invoice";
-import WorkshopCard, { Claims, NextService } from "./WorkshopCard";
-import { slots, slotOpen, firstDay, workshopNow, joinServices, splitServices, customOnly } from "../shared/schedule.mjs";
+import { Claims, NextService } from "./WorkshopCard";
+import { workshopNow } from "../shared/schedule.mjs";
+import Icon from "../shared/Icon";
+import Alerts, { AlertSettings } from "../shared/Alerts";
+import BookingForm from "./BookingForm";
+import { Garage, Bookings, History, Payments, Profile } from "./Pages";
+import "./portal.css";
 import ClientNotifications from "./ClientNotifications";
 
 const tabs = [
@@ -26,7 +31,7 @@ const pages = [
   "client/profile",
   "client/chat",
 ];
-import { choices, initialSite, vehicleModels } from "../shared/catalog";
+import { initialSite, vehicleModels } from "../shared/catalog";
 const day = () => workshopNow().slice(0, 10);
 const date = (value) =>
   new Date(value + "T12:00").toLocaleDateString("en-US", {
@@ -36,13 +41,6 @@ const date = (value) =>
   });
 const money = (n) =>
   n.toLocaleString("en-US", { style: "currency", currency: "PKR" });
-function Icon({ name }) {
-  return (
-    <span aria-hidden="true" className="material-symbols-outlined">
-      {name}
-    </span>
-  );
-}
 function Modal({ title, close, children }) {
   const ref = useRef();
   useEffect(() => {
@@ -88,8 +86,6 @@ export default function Client({
   const [modal, open] = useState(null),
     [filter, setFilter] = useState(""),
     [message, notify] = useState(""),
-    [mode, setMode] = useState("Workshop"),
-    [pickedDay, setPickedDay] = useState(""),
     [formError, setFormError] = useState(""),
     [taken, setTaken] = useState(null),
     [workshop, setWorkshop] = useState({ cards: [], claims: [], invoices: [] });
@@ -107,14 +103,15 @@ export default function Client({
     try {
       let next = await api("chat");
       const newest = next.messages.filter((m) => m.sender === "staff").at(-1);
-      if (page === 6 && next.unread && newest) next = await api("chat/read", { upTo: newest.id });
+      if (page === 6 && !document.hidden && next.unread && newest) next = await api("chat/read", { upTo: newest.id });
       setChat(next);
       setChatError("");
     } catch (err) {
       setChatError(err.message);
     }
   }
-  usePolling(refreshChat, page === 6 ? 5000 : 20000);
+  usePolling(refreshChat, page === 6 ? 5000 : 15000, true);
+  const wantedFilter = useRef(""), [bell, setBell] = useState(null);
   usePolling(refreshWorkshop, page === 2 || page === 1 ? 8000 : 25000);
   const car = (id) => data.cars.find((c) => c.id === id);
   const ordered = [...visits].sort((a, b) =>
@@ -125,7 +122,8 @@ export default function Client({
   const due = history.reduce((sum, r) => sum + r.amount - r.paid, 0);
   const item = modal?.item || {};
   useEffect(() => {
-    setFilter("");
+    setFilter(wantedFilter.current);
+    wantedFilter.current = "";
     open(null);
     const intent = sessionStorage.getItem("af-intent");
     if (intent && route === "client/bookings") {
@@ -139,6 +137,7 @@ export default function Client({
       return () => clearTimeout(t);
     }
   }, [message]);
+  const saveError = useRef("");
   async function save(change, text) {
     const updated = { ...data, ...change };
     if (change.cars) updated.cars = [...change.cars, ...data.cars.filter((c) => c.transferred)];
@@ -150,6 +149,7 @@ export default function Client({
       if (err.code === "plate_taken") setTaken(change.cars.find((c) => !cars.some((o) => o.id === c.id && o.plate === c.plate)));
       else if (modal) setFormError(err.message);
       else alert(err.message);
+      saveError.current = err.message;
       return false;
     }
     open(null);
@@ -168,8 +168,6 @@ export default function Client({
       return;
     }
     sessionStorage.removeItem("af-intent");
-    setMode(v.mode || "Workshop");
-    setPickedDay(v.date >= day() ? v.date : "");
     setFormError("");
     open({ type: "booking", item: v });
   }
@@ -177,7 +175,7 @@ export default function Client({
     e.preventDefault();
     const form = e.currentTarget;
     const fields = Object.fromEntries(
-      [...new FormData(form)].filter(([k]) => k !== "services").map(([k, v]) => [k, v.trim()]),
+      [...new FormData(form)].map(([k, v]) => [k, v.trim()]),
     );
     function invalid(name, text) {
       const el = form.elements.namedItem(name);
@@ -212,38 +210,16 @@ export default function Client({
         "Vehicle saved",
       );
     }
-    const chosen = new FormData(form).getAll("services");
-    if (!chosen.length && !fields.issue)
-      return setFormError("Choose at least one service or describe the problem.");
-    if (!slotOpen(fields.date, fields.time))
-      return invalid("time", "This time has passed. Choose another time.");
-    fields.service = chosen.length ? joinServices(chosen) : customOnly;
-    if (
-      ordered.some(
-        (v) =>
-          v.id !== item.id &&
-          active(v) &&
-          v.date === fields.date &&
-          v.time === fields.time,
-      )
-    )
-      return invalid("time", "You have a booking at this time.");
-    const visit = {
-      ...fields,
-      id: item.id || "BK-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
-      status: "Requested",
-    };
-    if (
-      await save(
-        {
-          visits: item.id
-            ? visits.map((v) => (v.id === item.id ? visit : v))
-            : [visit, ...visits],
-        },
-        "Booking request sent",
-      )
-    )
-      location.hash = pages[2];
+  }
+  async function saveBooking(fields) {
+    const id = item.id || "BK-" + crypto.randomUUID().slice(0, 8).toUpperCase(), visit = { ...fields, id, status: "Requested" };
+    if (!(await save({ visits: item.id ? visits.map((v) => (v.id === id ? visit : v)) : [visit, ...visits] }, "Booking request sent"))) return saveError.current;
+    location.hash = pages[2];
+  }
+  async function removeCar(c) {
+    if (!confirm("Delete " + c.model + " · " + c.plate + " from your garage? Old invoices stay in Payments.")) return;
+    try { authenticate({ ...session, data: await api("vehicles/remove", { id: c.id }) }); notify("Vehicle deleted"); }
+    catch (err) { alert(err.message); }
   }
   const add = (
     <button className="cl-btn" onClick={() => { setTaken(null); setFormError(""); open({ type: "vehicle" }); }}>
@@ -271,109 +247,28 @@ export default function Client({
       ))}
     </select>
   );
-  function visit(v) {
-    return (
-      <div className="cl-line" key={v.id}>
-        <div className="cl-symbol">
-          <Icon name="event" />
-        </div>
-        <div className="cl-grow">
-          <strong>{v.service}</strong>
-          <p>
-            {date(v.date)} · {v.time} · {v.mode}
-          </p>
-          <p>
-            {car(v.car).model} · {car(v.car).plate}
-          </p>
-          {page === 2 && (
-            <p>
-              {v.id} {v.address} {v.notes}
-            </p>
-          )}
-          {v.issue && <p>Problem: {v.issue}</p>}
-        </div>
-        <div>
-          <small className={v.status === "Confirmed" ? "cl-good" : ""}>
-            {v.status}
-          </small>
-          {active(v) && (
-            <div className="cl-actions">
-              {page === 2 ? (
-                <>
-                  {v.status==="Requested"&&<button onClick={() => book(v)}>Reschedule</button>}
-                  {!cardOf(v.id) && <button onClick={() => open({ type: "cancel", item: v })}>
-                    Cancel
-                  </button>}
-                </>
-              ) : (
-                <a href="#client/bookings">Manage</a>
-              )}
-            </div>
-          )}
-        </div>
-        {page === 2 && cardOf(v.id) && v.status !== "Cancelled" && <WorkshopCard card={cardOf(v.id)} visit={v} onChange={refreshWorkshop} />}
-      </div>
-    );
-  }
-  function vehicle(c) {
-    return (
-      <div key={c.id} className="cl-line">
-        <div className="cl-symbol">
-          <Icon name="directions_car" />
-        </div>
-        <div className="cl-grow">
-          <strong>
-            {c.year} {c.model}
-          </strong>
-          <p>
-            {c.plate} · {Number(c.miles).toLocaleString("en-US")} km
-          </p>
-        </div>
-        <div className="cl-actions">
-          {page === 1 && (
-            <button onClick={() => { setTaken(null); setFormError(""); open({ type: "vehicle", item: c }); }}>
-              Edit
-            </button>
-          )}
-          <button onClick={() => book({ car: c.id })}>
-            Book <Icon name="chevron_right" />
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const view = (r) => { setFormError(""); open({ type: "invoice", item: r }); };
+  // Short line for the overview page.
   function record(r) {
     return (
       <div className="cl-line" key={r.id}>
-        <div className="cl-symbol">
-          <Icon name={page === 4 ? "receipt_long" : "build"} />
-        </div>
-        <div className="cl-grow">
-          <strong>{page === 4 ? r.id : r.service}</strong>
-          <p>
-            {date(r.date)} · {car(r.car).model} · {car(r.car).plate}
-          </p>
-          {page === 3 && r.note && <p>{r.note}</p>}
-          {page === 3 && cardOf(r.booking)?.findings && <p>Found: {cardOf(r.booking).findings}</p>}
-          {page === 4 && <p>{r.service}</p>}
-        </div>
-        <div>
-          <strong>{money(r.amount)}</strong>
-          <p>
-            {r.amount === r.paid ? "Paid" : money(r.amount - r.paid) + " due"}
-          </p>
-          {page === 4 && r.amount > r.paid && workshop.invoices.some((i) => i.id === r.id && !i.body.approved) && <small>Please approve</small>}
-        </div>
-        <button onClick={() => { setFormError(""); open({ type: "invoice", item: r }); }}>
-          Invoice
-        </button>
+        <div className="cl-symbol"><Icon name="build" /></div>
+        <div className="cl-grow"><strong>{r.service}</strong><p>{date(r.date)} · {car(r.car).model} · {car(r.car).plate}</p></div>
+        <div><strong>{money(r.amount)}</strong><p>{r.amount === r.paid ? "Paid" : money(r.amount - r.paid) + " due"}</p></div>
+        <button onClick={() => view(r)}>Invoice</button>
       </div>
     );
   }
+  const initials = profile.name.split(/\s+/).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
+  const chosenHistory = history.filter((r) => !filter || r.car === filter);
+  const lastReply = chat?.unread ? chat.messages.filter((m) => m.sender === "staff").at(-1) : null;
+  const alerts = bell && chat && [
+    ...(lastReply ? [{ id: "chat:" + lastReply.id, title: "New message from the workshop", detail: lastReply.body.slice(0, 120), href: "#client/chat", icon: "forum" }] : []),
+    ...bell,
+  ];
   const titles = {
     profile: "Edit profile",
     vehicle: item.id ? "Edit vehicle" : "Add vehicle",
-    booking: item.id ? "Reschedule booking" : "Book service",
     invoice: item.id,
     cancel: "Cancel booking?",
   };
@@ -385,21 +280,16 @@ export default function Client({
             <img alt="Exotic Car Care" src="/exotic-transparent.png" />
           </a>
           <div className="cl-actions">
-            <ClientNotifications authenticate={authenticate} key={session.email}/>
-            <button onClick={logout} title="Sign out">
+            <ClientNotifications authenticate={authenticate} key={session.email} onItems={setBell}/>
+            <button className="cl-signout" onClick={logout} title="Sign out" aria-label="Sign out">
               <Icon name="logout" />
-              Sign out
+              <span>Sign out</span>
             </button>
             <button aria-label="Toggle theme" onClick={toggleTheme}>
               <Icon name={dark ? "light_mode" : "dark_mode"} />
             </button>
             <a className="cl-avatar" href="#client/profile">
-              {profile.name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((s) => s[0])
-                .join("")
-                .toUpperCase()}
+              {initials}
             </a>
           </div>
         </div>
@@ -441,14 +331,7 @@ export default function Client({
           </div>
           {page === 1 ? (
             add
-          ) : page === 5 ? (
-            <button
-              className="cl-btn"
-              onClick={() => open({ type: "profile", item: profile })}
-            >
-              Edit profile
-            </button>
-          ) : page === 3 || page === 4 ? (
+          ) : page === 5 ? null : page === 3 || page === 4 ? (
             picker
           ) : (
             bookBtn
@@ -473,10 +356,7 @@ export default function Client({
         {page === 1 && (
           <div className="cl-stack">
           <Claims claims={workshop.claims} onChange={async () => { await refreshWorkshop(); try { authenticate(await api("session")); } catch { /* polling retries */ } }} notify={notify} />
-          <section className="cl-card">
-            <h2>My garage ({cars.length})</h2>
-            {cars.map(vehicle)}
-          </section>
+          <Garage cars={cars} history={history} visits={ordered} active={active} invoices={workshop.invoices} book={book} add={add} remove={removeCar} edit={(c) => { setTaken(null); setFormError(""); open({ type: "vehicle", item: c }); }} showHistory={(id) => { wantedFilter.current = id; location.hash = pages[3]; }} />
           {workshop.claims.filter((c) => c.mine && c.status === "approved" && c.history.length && cars.some((x) => x.id === c.carId)).map((c) => (
             <section className="cl-card" key={c.id}>
               <h2>{c.plate} · history before you owned it</h2>
@@ -490,51 +370,12 @@ export default function Client({
           ))}
           </div>
         )}
-        {page === 2 && (
-          <section className="cl-card">
-            <h2>Appointments</h2>
-            {ordered.filter(active).map(visit)}
-            {!next && <p>No upcoming appointments.</p>}
-            {ordered.some((v) => !active(v)) && <h2>Past & cancelled</h2>}
-            {ordered
-              .filter((v) => !active(v))
-              .reverse()
-              .map(visit)}
-          </section>
-        )}
-        {(page === 3 || page === 4) && (
-          <section className="cl-card">
-            <h2>{page === 3 ? "Completed work" : "Invoices"}</h2>
-            {page === 4 && (
-              <p>
-                Balance due ·{" "}
-                {money(
-                  history
-                    .filter((r) => !filter || r.car === filter)
-                    .reduce((n, r) => n + r.amount - r.paid, 0),
-                )}
-              </p>
-            )}
-            {history.filter((r) => !filter || r.car === filter).map(record)}
-            {!history.length && <p>No records yet.</p>}
-            {filter && !history.some((r) => r.car === filter) && (
-              <p>No records for this vehicle yet.</p>
-            )}
-          </section>
-        )}
-        {page === 5 && (
-          <section className="cl-card">
-            <h2>Personal information</h2>
-            <p className="text-sm">Workshop: {session.stores?.find(s=>s.id===session.storeId)?.name||"Main Workshop"}</p>
-            {Object.entries(profile).map(([k, v]) => (
-              <div className="cl-line" key={k}>
-                <strong className="capitalize">{k}</strong>
-                <p>{v}</p>
-              </div>
-            ))}
-          </section>
-        )}
-        {page===5&&<ChangePassword onChanged={()=>{location.hash="login";location.reload()}}/>}
+        {page === 2 && <Bookings list={ordered} active={active} car={car} cardOf={cardOf} book={book} cancel={(v) => open({ type: "cancel", item: v })} refresh={refreshWorkshop} bookBtn={bookBtn} />}
+        {page === 3 && <History list={chosenHistory} car={car} cardOf={cardOf} invoices={workshop.invoices} view={view} money={money} bookBtn={bookBtn} />}
+        {page === 4 && <Payments list={chosenHistory} car={car} invoices={workshop.invoices} view={view} money={money} bookBtn={bookBtn} />}
+        {page === 5 && <Profile profile={profile} initials={initials} workshop={session.stores?.find((s) => s.id === session.storeId)?.name || "Main Workshop"} edit={() => open({ type: "profile", item: profile })}>
+          <section className="cl-card"><h2>Alerts</h2><p>Choose how this device tells you about bookings, estimates and messages.</p><AlertSettings /></section>
+          <ChangePassword onChanged={() => { location.hash = "login"; location.reload(); }} /></Profile>}
         {page === 6 && (
           <section className="cl-card cl-chat">
             <ChatWindow
@@ -551,7 +392,9 @@ export default function Client({
           <a href="#home">Website</a>
         </footer>
       </main>
-      {modal && (
+      <Alerts account={session.email} items={alerts} count={(bell || []).filter((n) => n.unread).length + (chat?.unread || 0)} quiet={(i) => page === 6 && !document.hidden && i.id.startsWith("chat:")} />
+      {modal?.type === "booking" && <BookingForm cars={cars} item={item} site={session.site || initialSite} profile={profile} taken={ordered.filter((v) => v.id !== item.id && active(v))} onSave={saveBooking} close={() => { sessionStorage.removeItem("af-intent"); open(null); }} />}
+      {modal && modal.type !== "booking" && (
         <Modal
           title={titles[modal.type]}
           close={() => {
@@ -658,75 +501,7 @@ export default function Client({
                   />
                   <Field name="address" label="Address" values={item} />
                 </>
-              ) : (
-                <>
-                  <Field
-                    name="car"
-                    label="Vehicle"
-                    values={item}
-                    options={cars.map((c) => ({
-                      value: c.id,
-                      label: c.model + " · " + c.plate,
-                    }))}
-                  />
-                  <fieldset className="ws-services">
-                    <legend>Services (choose one or more)</legend>
-                    <div>
-                      {[...new Set([...splitServices(item.service).filter((s) => s !== customOnly), ...choices(session.site || initialSite)])].map((s) => (
-                        <label key={s}>
-                          <input type="checkbox" name="services" value={s} defaultChecked={splitServices(item.service).includes(s)} />
-                          {s}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <label>
-                    Other problem (optional)
-                    <textarea name="issue" rows={2} maxLength={1000} defaultValue={item.issue || ""} placeholder="Example: noise from the front left wheel when braking" />
-                  </label>
-                  <Field
-                    name="mode"
-                    label="Service location"
-                    values={item}
-                    options={["Workshop", "Home service", "Pickup & delivery"]}
-                    onChange={(e) => setMode(e.target.value)}
-                  />
-                  {mode !== "Workshop" && (
-                    <Field
-                      name="address"
-                      label="Service address"
-                      values={{ address: item.address || profile.address }}
-                    />
-                  )}
-                  <Field
-                    name="date"
-                    label="Preferred date"
-                    type="date"
-                    min={firstDay()}
-                    values={{ date: item.date >= firstDay() ? item.date : "" }}
-                    onChange={(e) => setPickedDay(e.target.value)}
-                  />
-                  <Field
-                    name="time"
-                    label="Preferred time"
-                    options={[
-                      { value: "", label: "Choose a time", disabled: true },
-                      ...slots.map((t) => {
-                        const passed = !!pickedDay && !slotOpen(pickedDay, t);
-                        return { value: t, label: passed ? t + " (passed)" : t, disabled: passed };
-                      }),
-                    ]}
-                    values={item}
-                  />
-                  <Field
-                    name="notes"
-                    label="Notes (optional)"
-                    required={false}
-                    values={item}
-                  />
-                  <p>The workshop will review your request.</p>
-                </>
-              )}
+              ) : null}
               {taken && modal.type === "vehicle" && (
                 <div className="ws-taken" role="alert">
                   <strong>{taken.plate} is already registered in another account.</strong>
@@ -745,7 +520,7 @@ export default function Client({
               )}
               {formError && <p className="ws-error" role="alert">{formError}</p>}
               <button className="cl-btn">
-                {modal.type === "booking" ? "Save request" : "Save changes"}
+                {modal.type === "vehicle" && !item.id ? "Add vehicle" : "Save changes"}
               </button>
             </form>
           )}

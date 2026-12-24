@@ -173,7 +173,7 @@ async function decideItem(q, { email, scope, admin, body }) {
 }
 
 export async function handleWorkshop({ db, req, res, fail, path, post, admin, body, user, scope }) {
-  const routes = admin ? ["/card/save", "/card/decide", "/claims/decide", "/claims/resolve"] : ["/workshop", "/card/decide", "/claims/create", "/claims/decide", "/claims/cancel"];
+  const routes = admin ? ["/card/save", "/card/decide", "/claims/decide", "/claims/resolve"] : ["/workshop", "/vehicles/remove", "/card/decide", "/claims/create", "/claims/decide", "/claims/cancel"];
   if (!routes.includes(path) || post === (path === "/workshop")) return false;
   const id = typeof body.id === "string" && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : null;
   try {
@@ -192,6 +192,23 @@ export async function handleWorkshop({ db, req, res, fail, path, post, admin, bo
         invoices,
         claims: claims.map((c) => ({ id: c.id, plate: c.car.plate, model: c.car.model, status: c.status, mine: c.mine, guest: c.guest, name: c.name || undefined, carId: c.car_id, history: c.mine ? c.history : [] })),
       });
+    }
+    if (path === "/vehicles/remove") {
+      const saved = await db.tx(async (q) => {
+        await lockPlates(q);
+        const { data } = await q.one("SELECT data FROM users WHERE email=$1 FOR UPDATE", user.email);
+        const car = data.cars.find((c) => c.id === body.id && !c.transferred);
+        if (!car) throw new Stop("Vehicle not found. Reload the page.", 404);
+        if (data.visits.some((v) => v.car === car.id && (v.status === "Confirmed" || (v.status === "Requested" && v.date >= workshopNow().slice(0, 10)))))
+          throw new Stop("This vehicle has an open booking. Cancel or finish the booking first.", 409);
+        if (await q.one("SELECT 1 FROM vehicle_claims WHERE from_email=$1 AND plate_key=$2 AND status='pending'", user.email, plateKey(car.plate)))
+          throw new Stop("Someone asked for this vehicle. Answer that request first.", 409);
+        // Old bookings and invoices still need the vehicle's name, so a used vehicle is hidden, not erased.
+        if (data.visits.some((v) => v.car === car.id) || data.history.some((r) => r.car === car.id)) car.transferred = workshopNow().slice(0, 10);
+        else data.cars = data.cars.filter((c) => c !== car);
+        return (await q.one("UPDATE users SET data=$1 WHERE email=$2 RETURNING data", JSON.stringify({ ...data, version: data.version + 1 }), user.email)).data;
+      });
+      return res.json(saved);
     }
     if (path === "/card/save") return res.json(await db.tx((q) => saveCard(q, { body, user, scope })));
     if (path === "/card/decide")

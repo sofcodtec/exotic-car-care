@@ -38,7 +38,10 @@ test("portal chat: private per customer, limited to the store, unread counts", a
     assert.deepEqual((await call("chat", null, sara)).data, { messages: [], unread: 0 });
     assert.equal((await call("chat/thread", { email: "ali@example.test" }, sara)).status, 403);
 
-    assert.equal((await call("admin/inbox", null, boss)).data.chatUnread, 1);
+    const inbox = (await call("admin/inbox", null, boss)).data;
+    assert.equal(inbox.chatUnread, 1);
+    assert.equal(inbox.chatLatest.name, "Ali");
+    assert.equal((await call("admin/inbox", null, other)).data.chatLatest, null);
     assert.equal((await call("admin/chat", null, boss)).data[0].unread, 1);
     assert.deepEqual((await call("admin/chat", null, other)).data, []);
     for (const path of ["admin/chat/thread", "admin/chat", "admin/chat/read"])

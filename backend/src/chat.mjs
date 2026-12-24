@@ -13,6 +13,11 @@ export const chatUnread = async (db, store) => Number((await db.one(
   "SELECT count(*) AS n FROM chat_messages c JOIN users u USING(email) WHERE u.store_id=$1 AND NOT u.admin AND c.sender='client' AND NOT c.seen",
   store)).n);
 
+// The newest unread customer message, for the alert in the admin panel.
+export const chatLatest = async (db, store) => (await db.one(
+  "SELECT c.id,c.body,u.name FROM chat_messages c JOIN users u USING(email) WHERE u.store_id=$1 AND NOT u.admin AND c.sender='client' AND NOT c.seen ORDER BY c.id DESC LIMIT 1",
+  store)) || null;
+
 // Private conversation between one customer and the staff of that customer's store.
 export async function handleChat({ db, req, res, fail, path, post, admin, body, user, scope }) {
   if (!["/chat", "/chat/read", "/chat/thread"].includes(path)) return false;

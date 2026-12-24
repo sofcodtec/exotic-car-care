@@ -122,6 +122,17 @@ test("job cards, estimate approval, booking times and vehicle ownership", async 
     assert.ok((await mine(ali)).cars.find((c) => c.id === "dup-ali").transferred);
     assert.equal((await mine(sara)).cars.find((c) => c.id === "dup-sara").transferred, undefined);
 
+    // Deleting a vehicle: never with an open booking, and old bills keep its name
+    const free = await call("portal", { ...(await mine(ali)), cars: [car("new1", "NEW-1"), car("new2", "NEW-2"), ...(await mine(ali)).cars], visits: [visit("v9", { car: "new1" }), ...(await mine(ali)).visits] }, ali);
+    assert.equal(free.status, 200, JSON.stringify(free.data));
+    assert.equal((await call("vehicles/remove", { id: "new1" }, ali)).status, 409);
+    assert.equal((await call("vehicles/remove", { id: "new2" }, sara)).status, 404);
+    assert.equal((await call("vehicles/remove", { id: "new2" }, ali)).data.cars.some((c) => c.id === "new2"), false);
+    const closed = await call("portal", { ...(await mine(ali)), visits: (await mine(ali)).visits.map((v) => (v.id === "v9" ? { ...v, status: "Cancelled" } : v)) }, ali);
+    assert.equal(closed.status, 200);
+    assert.ok((await call("vehicles/remove", { id: "new1" }, ali)).data.cars.find((c) => c.id === "new1").transferred);
+    assert.equal((await call("portal", { ...(await mine(sara)), cars: [car("s9", "NEW-1"), ...(await mine(sara)).cars] }, sara)).status, 200); // the plate is free again
+
     // Two accounts save the same new plate at the same moment
     const [a, b] = [await mine(ali), await mine(sara)];
     const race = await Promise.all([[a, ali, "r1"], [b, sara, "r2"]].map(([d, cookie, id]) => call("portal", { ...d, cars: [car(id, "RACE-1"), ...d.cars] }, cookie)));

@@ -2,11 +2,7 @@ import React, { useState } from "react";
 import { pics } from "../shared/catalog";
 import "./overview.css";
 
-const Icon = ({ name }) => (
-  <span aria-hidden="true" className="material-symbols-outlined">
-    {name}
-  </span>
-);
+import Icon from "../shared/Icon";
 export default function Overview({
   cars,
   next,

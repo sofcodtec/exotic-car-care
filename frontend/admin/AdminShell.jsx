@@ -2,7 +2,9 @@ import React,{useEffect,useState,useRef} from "react";
 import {StoreControl,roleLabel} from "./AccessContext";
 import {useAdminData,visitsOf,lowStock} from "./AdminData";
 import "./admin-ui.css";
-export const Icon=({name})=><span className="material-symbols-outlined ecc-ad-icon" aria-hidden="true">{name}</span>;
+import SharedIcon from "../shared/Icon";
+import Alerts,{AlertSettings} from "../shared/Alerts";
+export const Icon=({name})=><SharedIcon name={name} className="ecc-ad-icon"/>;
 const sections=[
  ["Operations",[["dashboard","Dashboard","dashboard"],["bookings","Bookings","calendar_month"],["chat","Customer chat","forum"],["workshop-jobs","Workshop Jobs","build"],["home-services","Home Services","home_repair_service"],["pickup-delivery","Pickup & Delivery","local_shipping"]]],
  ["Garage & fleet",[["customers","Customers","group"],["vehicles","Vehicles","directions_car"],["inventory","Inventory","inventory_2"],["employees","Employees","badge"]]],
@@ -30,7 +32,11 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
   const permitted=key=>!["work","customize","reports"].includes(key)||session.role==="super_admin";
   const name=session.name||session.email;
   const initials=name.split(/\s+/).map(s=>s[0]).slice(0,2).join("").toUpperCase();
+  // Work that the staff started themselves needs no alert.
+  const alerts=data&&[...(data.chatLatest?[{id:"chat:"+data.chatLatest.id,title:"Message from "+data.chatLatest.name,detail:data.chatLatest.body.slice(0,120),href:"#chat",icon:"forum"}]:[]),
+    ...data.notifications.filter(n=>!n.id.startsWith("booking:")||n.title==="Booking · Requested").map(n=>({...n,title:n.title==="Booking · Requested"?"New booking request":n.title,href:"#"+n.route,icon:n.route==="inbox"?"mail":n.route==="vehicles"?"directions_car":"calendar_month"}))];
   return <div className="ecc-admin-shell">
+    <Alerts account={"admin:"+session.email+":"+session.storeId} items={alerts} count={unread.length+(data?.chatUnread||0)} quiet={i=>route==="chat"&&!document.hidden&&i.id.startsWith("chat:")}/>
     {drawer&&<button className="ecc-ad-overlay" aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
     <aside className={"ecc-ad-sidebar "+(drawer?"is-open":"")}>
       <a className="ecc-ad-logo" href="#dashboard"><img src="/exotic-transparent.png" alt="Exotic Car Care"/></a>
@@ -47,8 +53,9 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
         </div>
         <div className="ecc-ad-header-right">
           <button className="ecc-ad-icon-btn" onClick={toggleTheme} aria-label={dark?"Light mode":"Dark mode"}><Icon name={dark?"light_mode":"dark_mode"}/></button>
-          <div className="ecc-ad-bell" ref={bell}><button className="ecc-ad-icon-btn" onClick={toggleNotifications} aria-expanded={open} aria-label="Notifications"><Icon name="notifications"/>{unread.length>0&&<span className="ecc-ad-dot" aria-label="Unread notifications"/>}</button>
+          <div className="ecc-ad-bell" ref={bell}><button key={unread[0]?.id||"none"} className={"ecc-ad-icon-btn "+(unread.length?"ecc-ringing":"")} onClick={toggleNotifications} aria-expanded={open} aria-label="Notifications"><Icon name="notifications"/>{unread.length>0&&<span className="ecc-bell-count" aria-label="Unread notifications">{unread.length>9?"9+":unread.length}</span>}</button>
           {open&&<div className="ecc-ad-pop ecc-ad-notifications"><div className="ecc-ad-pop-head"><div><strong>Notifications</strong><small>{unread.length} unread · {store?.name||"Active workshop"}</small></div>{unread.length>0&&<button className="ecc-ad-btn small" disabled={readBusy} onClick={()=>read(unread.map(n=>n.id))}>Mark all read</button>}</div>
+            <AlertSettings/>
             {notice&&<p role="alert">{notice}</p>}
             {!data?<p>Loading notifications…</p>:!data.notifications.length?<p>No booking or contact activity yet.</p>:<div className="ecc-ad-notification-list">{data.notifications.map(n=><a key={n.id} href={"#"+n.route} onClick={()=>setOpen(false)}><span className={"ecc-ad-notif-icon "+(n.unread?"unread":"")}><Icon name={n.route==="inbox"?"mail":"calendar_month"}/></span><div><strong>{n.title}</strong><small>{n.detail}</small><small>{String(n.date).slice(0,16).replace("T"," ")}</small></div>{n.unread&&<span className="ecc-ad-new">New</span>}</a>)}</div>}</div>}
           </div>

@@ -3,7 +3,7 @@ import { timingSafeEqual, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { derive, token, hosted } from "./db.mjs";
 import { validSite, upload, serve, mediaPattern } from "./media.mjs";
-import { handleChat, chatUnread } from "./chat.mjs";
+import { handleChat, chatUnread, chatLatest } from "./chat.mjs";
 import { handleWorkshop, adminWorkshop, checkPlates, pendingItems, cardExists, Stop } from "./workshop.mjs";
 import { handleBilling, adminInvoices } from "./billing.mjs";
 import { validSlot } from "../../frontend/shared/schedule.mjs";
@@ -304,7 +304,7 @@ export function createApp(db) {
       }
       const rows=await all("SELECT * FROM records WHERE store_id=$1 ORDER BY updated DESC",scope);
       const records=Object.fromEntries(["inventory","employees","jobs","campaigns","expenses","suppliers","settings"].map(kind=>[kind,rows.filter(r=>r.kind===kind)]));
-      return res.json({messages,customers,notifications,records,cards,claims,photos,invoices:await adminInvoices(db,scope),chatUnread:await chatUnread(db,scope)});
+      return res.json({messages,customers,notifications,records,cards,claims,photos,invoices:await adminInvoices(db,scope),chatUnread:await chatUnread(db,scope),chatLatest:await chatLatest(db,scope)});
     }
     // The public brand website, theme, and published gallery are shared across stores.
     if (["/upload","/site","/theme"].includes(path) && user.role !== "super_admin")

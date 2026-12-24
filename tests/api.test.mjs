@@ -112,4 +112,3 @@ test("isolated API: role access, booking, invoicing, CMS, media and logout", asy
     await dropTestDatabase(name);
   }
 });
-x

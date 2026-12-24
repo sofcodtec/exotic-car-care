@@ -2,17 +2,17 @@ import React, { useEffect, useRef, useState } from "react";
 import "./chat.css";
 const when = (value) => new Date(value).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-// Runs a refresh repeatedly, but not while the browser tab is hidden.
-export function usePolling(refresh, delay) {
+// Runs a refresh repeatedly. A hidden tab pauses it unless "always" is set.
+export function usePolling(refresh, delay, always = false) {
   const latest = useRef(refresh);
   latest.current = refresh;
   useEffect(() => {
-    const run = () => { if (!document.hidden) latest.current(); };
+    const run = () => { if (always || !document.hidden) latest.current(); };
     run();
     const timer = setInterval(run, delay);
     document.addEventListener("visibilitychange", run);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", run); };
-  }, [delay]);
+  }, [delay, always]);
 }
 export function ChatWindow({ messages, mine, send, empty, error }) {
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [failed, setFailed] = useState("");
