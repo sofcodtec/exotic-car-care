@@ -68,6 +68,20 @@ export async function connect() {
   const client = await openPool(config);
   const all = async (q, ...params) => (await client.query(q, params)).rows;
   const one = async (...args) => (await all(...args))[0];
+  // Runs several statements as one unit; any error undoes all of them.
+  async function tx(work) {
+    const connection = await client.connect();
+    const every = async (q, ...params) => (await connection.query(q, params)).rows;
+    try {
+      await connection.query("BEGIN");
+      const result = await work({ all: every, one: async (...args) => (await every(...args))[0] });
+      await connection.query("COMMIT");
+      return result;
+    } catch (err) {
+      await connection.query("ROLLBACK").catch(() => {});
+      throw err;
+    } finally { connection.release(); }
+  }
   async function seed(email, password, admin) {
     const salt = token();
     const data = admin ? null : { profile: { name: "Local Client", email, phone: "", address: "" }, cars: [], visits: [], history: [], version: 0 };
@@ -97,7 +111,7 @@ export async function connect() {
         console.log("[Database] Initial admin credentials saved to .local/admin.txt");
       } else console.log("[Database] Initial admin account created from .env");
     }
-    return { client, all, one, seed, config, close: () => client.end() };
+    return { client, all, one, tx, seed, config, close: () => client.end() };
   } catch (err) {
     await client.end().catch(() => {});
     throw err;

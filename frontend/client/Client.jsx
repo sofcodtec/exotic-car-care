@@ -3,6 +3,8 @@ import { api } from "../shared/api";
 import React, { useState, useEffect, useRef } from "react";
 import "./client.css";
 import { ChatWindow, usePolling } from "../shared/Chat";
+import WorkshopCard, { Claims } from "./WorkshopCard";
+import { slots, slotOpen, firstDay, workshopNow, joinServices, splitServices, customOnly } from "../shared/schedule.mjs";
 import ClientNotifications from "./ClientNotifications";
 
 const tabs = [
@@ -24,15 +26,7 @@ const pages = [
   "client/chat",
 ];
 import { choices, initialSite, vehicleModels } from "../shared/catalog";
-const day = (offset = 0) => {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
-};
+const day = () => workshopNow().slice(0, 10);
 const date = (value) =>
   new Date(value + "T12:00").toLocaleDateString("en-US", {
     month: "short",
@@ -72,7 +66,7 @@ function Field({ label, name, values = {}, options, ...props }) {
       {label}
       <Tag name={name} required defaultValue={values[name] ?? ""} {...props}>
         {options?.map((o) => (
-          <option key={o.value ?? o} value={o.value ?? o}>
+          <option key={o.value ?? o} value={o.value ?? o} disabled={o.disabled}>
             {o.label ?? o}
           </option>
         ))}
@@ -93,8 +87,18 @@ export default function Client({
   const [modal, open] = useState(null),
     [filter, setFilter] = useState(""),
     [message, notify] = useState(""),
-    [mode, setMode] = useState("Workshop");
-  const { profile, cars, visits, history } = data;
+    [mode, setMode] = useState("Workshop"),
+    [pickedDay, setPickedDay] = useState(""),
+    [formError, setFormError] = useState(""),
+    [taken, setTaken] = useState(null),
+    [workshop, setWorkshop] = useState({ cards: [], claims: [] });
+  const { profile, visits, history } = data;
+  // Transferred vehicles stay in the data for old invoices only.
+  const cars = data.cars.filter((c) => !c.transferred);
+  const cardOf = (id) => workshop.cards.find((c) => c.visit_id === id);
+  async function refreshWorkshop() {
+    try { setWorkshop(await api("workshop")); } catch { /* the next poll tries again */ }
+  }
   const page = Math.max(0, pages.indexOf(route));
   const [chat, setChat] = useState(null),
     [chatError, setChatError] = useState("");
@@ -110,11 +114,12 @@ export default function Client({
     }
   }
   usePolling(refreshChat, page === 6 ? 5000 : 20000);
-  const car = (id) => cars.find((c) => c.id === id);
+  usePolling(refreshWorkshop, page === 2 || page === 1 ? 8000 : 25000);
+  const car = (id) => data.cars.find((c) => c.id === id);
   const ordered = [...visits].sort((a, b) =>
     (a.date + a.time).localeCompare(b.date + b.time),
   );
-  const active = (v) => !["Cancelled","Completed"].includes(v.status) && v.date >= day();
+  const active = (v) => !["Cancelled","Completed"].includes(v.status) && (v.status === "Confirmed" || v.date >= day());
   const next = ordered.find(active);
   const due = history.reduce((sum, r) => sum + r.amount - r.paid, 0);
   const item = modal?.item || {};
@@ -135,11 +140,15 @@ export default function Client({
   }, [message]);
   async function save(change, text) {
     const updated = { ...data, ...change };
+    if (change.cars) updated.cars = [...change.cars, ...data.cars.filter((c) => c.transferred)];
+    setFormError("");
     try {
       const result = await api("portal", updated);
       authenticate({ ...session, data: result });
     } catch (err) {
-      alert(err.message);
+      if (err.code === "plate_taken") setTaken(change.cars.find((c) => !cars.some((o) => o.id === c.id && o.plate === c.plate)));
+      else if (modal) setFormError(err.message);
+      else alert(err.message);
       return false;
     }
     open(null);
@@ -159,13 +168,15 @@ export default function Client({
     }
     sessionStorage.removeItem("af-intent");
     setMode(v.mode || "Workshop");
+    setPickedDay(v.date >= day() ? v.date : "");
+    setFormError("");
     open({ type: "booking", item: v });
   }
   async function submit(e) {
     e.preventDefault();
     const form = e.currentTarget;
     const fields = Object.fromEntries(
-      [...new FormData(form)].map(([k, v]) => [k, v.trim()]),
+      [...new FormData(form)].filter(([k]) => k !== "services").map(([k, v]) => [k, v.trim()]),
     );
     function invalid(name, text) {
       const el = form.elements.namedItem(name);
@@ -200,6 +211,12 @@ export default function Client({
         "Vehicle saved",
       );
     }
+    const chosen = new FormData(form).getAll("services");
+    if (!chosen.length && !fields.issue)
+      return setFormError("Choose at least one service or describe the problem.");
+    if (!slotOpen(fields.date, fields.time))
+      return invalid("time", "This time has passed. Choose another time.");
+    fields.service = chosen.length ? joinServices(chosen) : customOnly;
     if (
       ordered.some(
         (v) =>
@@ -228,7 +245,7 @@ export default function Client({
       location.hash = pages[2];
   }
   const add = (
-    <button className="cl-btn" onClick={() => open({ type: "vehicle" })}>
+    <button className="cl-btn" onClick={() => { setTaken(null); setFormError(""); open({ type: "vehicle" }); }}>
       <Icon name="add" />
       Add vehicle
     </button>
@@ -272,6 +289,7 @@ export default function Client({
               {v.id} {v.address} {v.notes}
             </p>
           )}
+          {v.issue && <p>Problem: {v.issue}</p>}
         </div>
         <div>
           <small className={v.status === "Confirmed" ? "cl-good" : ""}>
@@ -282,9 +300,9 @@ export default function Client({
               {page === 2 ? (
                 <>
                   {v.status==="Requested"&&<button onClick={() => book(v)}>Reschedule</button>}
-                  <button onClick={() => open({ type: "cancel", item: v })}>
+                  {!cardOf(v.id) && <button onClick={() => open({ type: "cancel", item: v })}>
                     Cancel
-                  </button>
+                  </button>}
                 </>
               ) : (
                 <a href="#client/bookings">Manage</a>
@@ -292,6 +310,7 @@ export default function Client({
             </div>
           )}
         </div>
+        {page === 2 && cardOf(v.id) && v.status !== "Cancelled" && <WorkshopCard card={cardOf(v.id)} visit={v} onChange={refreshWorkshop} />}
       </div>
     );
   }
@@ -306,12 +325,12 @@ export default function Client({
             {c.year} {c.model}
           </strong>
           <p>
-            {c.plate} · {Number(c.miles).toLocaleString("en-US")} mi
+            {c.plate} · {Number(c.miles).toLocaleString("en-US")} km
           </p>
         </div>
         <div className="cl-actions">
           {page === 1 && (
-            <button onClick={() => open({ type: "vehicle", item: c })}>
+            <button onClick={() => { setTaken(null); setFormError(""); open({ type: "vehicle", item: c }); }}>
               Edit
             </button>
           )}
@@ -333,7 +352,8 @@ export default function Client({
           <p>
             {date(r.date)} · {car(r.car).model} · {car(r.car).plate}
           </p>
-          {page === 3 && <p>{r.note}</p>}
+          {page === 3 && r.note && <p>{r.note}</p>}
+          {page === 3 && cardOf(r.booking)?.findings && <p>Found: {cardOf(r.booking).findings}</p>}
           {page === 4 && <p>{r.service}</p>}
         </div>
         <div>
@@ -448,10 +468,24 @@ export default function Client({
           />
         )}
         {page === 1 && (
+          <div className="cl-stack">
+          <Claims claims={workshop.claims} onChange={async () => { await refreshWorkshop(); try { authenticate(await api("session")); } catch { /* polling retries */ } }} notify={notify} />
           <section className="cl-card">
             <h2>My garage ({cars.length})</h2>
             {cars.map(vehicle)}
           </section>
+          {workshop.claims.filter((c) => c.mine && c.status === "approved" && c.history.length && cars.some((x) => x.id === c.carId)).map((c) => (
+            <section className="cl-card" key={c.id}>
+              <h2>{c.plate} · history before you owned it</h2>
+              {c.history.map((h, i) => (
+                <div className="cl-line" key={i}><div className="cl-grow"><strong>{h.service}</strong>
+                  <p>{date(h.date)}{h.mileage && " · " + Number(h.mileage).toLocaleString("en-US") + " km"}</p>
+                  {h.findings && <p>Found: {h.findings}</p>}
+                  {h.work.length > 0 && <p>Work: {h.work.join(", ")}</p>}</div></div>
+              ))}
+            </section>
+          ))}
+          </div>
         )}
         {page === 2 && (
           <section className="cl-card">
@@ -488,7 +522,7 @@ export default function Client({
         {page === 5 && (
           <section className="cl-card">
             <h2>Personal information</h2>
-            <p className="text-sm">Store: {session.stores?.find(s=>s.id===session.storeId)?.name||"Main Store"}</p>
+            <p className="text-sm">Workshop: {session.stores?.find(s=>s.id===session.storeId)?.name||"Main Workshop"}</p>
             {Object.entries(profile).map(([k, v]) => (
               <div className="cl-line" key={k}>
                 <strong className="capitalize">{k}</strong>
@@ -570,7 +604,7 @@ export default function Client({
           ) : (
             <form
               onSubmit={submit}
-              onInput={(e) => e.target.setCustomValidity("")}
+              onInput={(e) => { e.target.setCustomValidity(""); setFormError(""); if (e.target.name === "plate") setTaken(null); }}
             >
               {modal.type === "vehicle" ? (
                 <>
@@ -603,7 +637,7 @@ export default function Client({
                   />
                   <Field
                     name="miles"
-                    label="Mileage (mi)"
+                    label="Mileage (km)"
                     type="number"
                     min="0"
                     max="9999999"
@@ -645,19 +679,21 @@ export default function Client({
                       label: c.model + " · " + c.plate,
                     }))}
                   />
-                  <Field
-                    name="service"
-                    label="Service"
-                    values={item}
-                    options={[
-                      ...new Set(
-                        [
-                          item.service,
-                          ...choices(session.site || initialSite),
-                        ].filter(Boolean),
-                      ),
-                    ]}
-                  />
+                  <fieldset className="ws-services">
+                    <legend>Services (choose one or more)</legend>
+                    <div>
+                      {[...new Set([...splitServices(item.service).filter((s) => s !== customOnly), ...choices(session.site || initialSite)])].map((s) => (
+                        <label key={s}>
+                          <input type="checkbox" name="services" value={s} defaultChecked={splitServices(item.service).includes(s)} />
+                          {s}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <label>
+                    Other problem (optional)
+                    <textarea name="issue" rows={2} maxLength={1000} defaultValue={item.issue || ""} placeholder="Example: noise from the front left wheel when braking" />
+                  </label>
                   <Field
                     name="mode"
                     label="Service location"
@@ -676,21 +712,19 @@ export default function Client({
                     name="date"
                     label="Preferred date"
                     type="date"
-                    min={day(1)}
-                    values={item}
+                    min={firstDay()}
+                    values={{ date: item.date >= firstDay() ? item.date : "" }}
+                    onChange={(e) => setPickedDay(e.target.value)}
                   />
                   <Field
                     name="time"
                     label="Preferred time"
                     options={[
-                      "09:00",
-                      "10:00",
-                      "11:00",
-                      "12:00",
-                      "14:00",
-                      "15:00",
-                      "16:00",
-                      "17:00",
+                      { value: "", label: "Choose a time", disabled: true },
+                      ...slots.map((t) => {
+                        const passed = !!pickedDay && !slotOpen(pickedDay, t);
+                        return { value: t, label: passed ? t + " (passed)" : t, disabled: passed };
+                      }),
                     ]}
                     values={item}
                   />
@@ -703,6 +737,23 @@ export default function Client({
                   <p>The workshop will review your request.</p>
                 </>
               )}
+              {taken && modal.type === "vehicle" && (
+                <div className="ws-taken" role="alert">
+                  <strong>{taken.plate} is already registered in another account.</strong>
+                  <p>Did you buy this vehicle? Send a request. The previous owner sees your name and can approve it. The service history then moves to you.</p>
+                  <button type="button" className="cl-btn" onClick={async () => {
+                    try {
+                      const { plate, model, year, miles } = taken;
+                      await api("claims/create", { plate, model, year, miles });
+                      open(null);
+                      notify("Request sent to the previous owner");
+                      location.hash = pages[1];
+                    } catch (err) { setFormError(err.message); }
+                    refreshWorkshop();
+                  }}>Claim this vehicle</button>
+                </div>
+              )}
+              {formError && <p className="ws-error" role="alert">{formError}</p>}
               <button className="cl-btn">
                 {modal.type === "booking" ? "Save request" : "Save changes"}
               </button>

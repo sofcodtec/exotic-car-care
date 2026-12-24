@@ -52,7 +52,7 @@ test("store isolation, staff roles, account management, SMTP recovery and sessio
     const clientB=await ok("register",{name:"Bob",email:"bob@example.test",password:p1,storeId:b});
     for(const [client,id] of [[clientA,"a"],[clientB,"b"]]){
       const data=client.data.data;
-      await ok("portal",{...data,cars:[{id:"car-"+id,plate:"ABC",model:"Honda",year:"2026",miles:"100"}],
+      await ok("portal",{...data,cars:[{id:"car-"+id,plate:"ABC"+id,model:"Honda",year:"2026",miles:"100"}],
         visits:[{id:"job-"+id,car:"car-"+id,service:"Oil change",time:"10:00",date:"2030-01-01",mode:"Workshop",status:"Requested"}]},client.cookie);
     }
     await ok("contact",{name:"Alice",email:"alice@example.test",phone:"123",service:"Oil change",message:"A message",storeId:a});

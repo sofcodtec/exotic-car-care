@@ -20,13 +20,13 @@ try{
     await page.getByText("Workshop Dashboard",{exact:true}).last().waitFor();
   }
   await login("main@example.test",pw);
-  await page.getByRole("link",{name:"Users & stores",exact:true}).click();
-  await page.getByRole("heading",{name:"Users & stores"}).waitFor();
-  await page.getByLabel("Store name").fill("DHA Store");
-  await page.getByLabel("Store address").fill("DHA");
-  await page.getByRole("button",{name:"Create store",exact:true}).click();
-  await page.getByText("Store created. Select it from Active store.").waitFor();
-  await page.locator("aside").getByLabel("Active store",{exact:true}).selectOption({label:"DHA Store"});
+  await page.getByRole("link",{name:"Users & workshops",exact:true}).click();
+  await page.getByRole("heading",{name:"Users & workshops"}).waitFor();
+  await page.getByLabel("Workshop name").fill("DHA Store");
+  await page.getByLabel("Workshop address").fill("DHA");
+  await page.getByRole("button",{name:"Create workshop",exact:true}).click();
+  await page.getByText("Workshop created. Select it from Active workshop.").waitFor();
+  await page.locator("aside").getByLabel("Active workshop",{exact:true}).selectOption({label:"DHA Store"});
   await page.getByText("DHA Store · Super Admin").waitFor();
   await page.getByLabel("Full name").fill("DHA Manager");
   await page.getByLabel("Email address",{exact:true}).fill("dha@example.test");
@@ -38,10 +38,10 @@ try{
   await page.getByRole("button",{name:"Sign out",exact:true}).first().click();
   await page.getByRole("heading",{name:"Admin sign in"}).waitFor();
   await login("dha@example.test",pw);
-  assert.equal(await page.locator("aside").getByLabel("Active store",{exact:true}).count(),0);
-  await page.getByRole("link",{name:"Users & stores",exact:true}).click();
-  await page.getByText("DHA Store · Store Admin").waitFor();
-  assert.equal(await page.getByRole("button",{name:"Create store",exact:true}).count(),0);
+  assert.equal(await page.locator("aside").getByLabel("Active workshop",{exact:true}).count(),0);
+  await page.getByRole("link",{name:"Users & workshops",exact:true}).click();
+  await page.getByText("DHA Store · Workshop Admin").waitFor();
+  assert.equal(await page.getByRole("button",{name:"Create workshop",exact:true}).count(),0);
   await page.getByLabel("Full name").fill("DHA Staff");
   await page.getByLabel("Email address",{exact:true}).fill("staff@example.test");
   await page.getByLabel("Initial password").fill(pw);
@@ -72,12 +72,12 @@ try{
   await page.getByText("Password changed. Sign in using your new password.").waitFor();
   await page.getByRole("button",{name:"Back to sign in",exact:true}).click();
   await login("staff@example.test",pw2);
-  assert.equal(await page.getByRole("link",{name:"Users & stores",exact:true}).count(),0);
+  assert.equal(await page.getByRole("link",{name:"Users & workshops",exact:true}).count(),0);
   await page.goto(url+"admin#access");
   await page.getByRole("heading",{name:"Access denied"}).waitFor();
   // The website remains a separate public view and lets clients choose a store.
   await page.goto(url+"#register");
-  await page.getByLabel("Choose your store").selectOption({label:"DHA Store"});
+  await page.getByLabel("Choose your workshop").selectOption({label:"DHA Store"});
   assert.deepEqual(errors,[]);
   console.log("PASS: create stores and scoped users through admin UI, role restrictions, reset form and password reset link.");
 }finally{if(browser)await browser.close();await stop(group);await dropTestDatabase(name);}

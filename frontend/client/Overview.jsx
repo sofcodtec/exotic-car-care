@@ -53,7 +53,7 @@ export default function Overview({
           {current ? (
             <p>
               <b>{current.plate}</b>
-              {Number(current.miles).toLocaleString("en-US")} mi
+              {Number(current.miles).toLocaleString("en-US")} km
             </p>
           ) : (
             <p>
@@ -110,9 +110,9 @@ export default function Overview({
               </p>
               <div className="g-row">
                 <span className="g-status">{next.status}</span>
-                <button onClick={() => book(next)}>
+                {next.status === "Requested" ? <button onClick={() => book(next)}>
                   Reschedule <Icon name="edit_calendar" />
-                </button>
+                </button> : <a href="#client/bookings">View progress <Icon name="arrow_forward" /></a>}
               </div>
             </>
           ) : (

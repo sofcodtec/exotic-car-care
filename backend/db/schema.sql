@@ -68,3 +68,32 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   created timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chat_messages_email_idx ON chat_messages(email,id);
+
+-- The shop owner calls each location a workshop.
+UPDATE stores SET name='Main Workshop' WHERE id='main' AND name='Main Store'
+  AND NOT EXISTS (SELECT 1 FROM stores WHERE lower(name)='main workshop');
+
+-- Job card for a vehicle at the workshop: check-in, inspection and estimate.
+CREATE TABLE IF NOT EXISTS job_cards (
+  email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  visit_id text NOT NULL,
+  body jsonb NOT NULL,
+  updated timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(email,visit_id)
+);
+-- A customer asks for a vehicle that is registered in another account.
+CREATE TABLE IF NOT EXISTS vehicle_claims (
+  id uuid PRIMARY KEY,
+  plate_key text NOT NULL,
+  car jsonb NOT NULL,
+  from_email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  to_email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined','cancelled')),
+  car_id text,
+  history jsonb NOT NULL DEFAULT '[]',
+  decided_by text,
+  created timestamptz NOT NULL DEFAULT now(),
+  decided timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS vehicle_claims_open_idx ON vehicle_claims(plate_key,to_email) WHERE status='pending';
+CREATE INDEX IF NOT EXISTS vehicle_claims_from_idx ON vehicle_claims(from_email);

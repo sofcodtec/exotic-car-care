@@ -4,6 +4,8 @@ import { isDeepStrictEqual } from "node:util";
 import { derive, token, hosted } from "./db.mjs";
 import { validSite, upload, serve, mediaPattern } from "./media.mjs";
 import { handleChat, chatUnread } from "./chat.mjs";
+import { handleWorkshop, adminWorkshop, checkPlates, pendingItems, cardExists, Stop } from "./workshop.mjs";
+import { validSlot } from "../../frontend/shared/schedule.mjs";
 import { digest, handleAccess, rateLimit } from "./access.mjs";
 export function createApp(db) {
   const app = express(),
@@ -45,7 +47,7 @@ export function createApp(db) {
     const scope = user?.selected_store || "main";
     const expectedStore = req.headers["x-store-id"];
     if (admin && user && expectedStore && expectedStore !== scope && !["/session","/switch-store","/logout"].includes(path))
-      return fail("The active store changed. Reload the admin page before continuing.",409);
+      return fail("The active workshop changed. Reload the admin page before continuing.",409);
     const setting = async (id) =>
       (await one("SELECT theme FROM settings WHERE id=$1", id))?.theme || null;
     const state = async (u) => {
@@ -106,7 +108,7 @@ export function createApp(db) {
         )
           return fail("Complete all fields.");
         const contactStore = body.storeId || user?.store_id || "main";
-        if (!(await one("SELECT id FROM stores WHERE id=$1",contactStore))) return fail("Select a valid store.");
+        if (!(await one("SELECT id FROM stores WHERE id=$1",contactStore))) return fail("Select a valid workshop.");
         await all(
           "INSERT INTO messages(body,store_id) VALUES($1,$2)",
           JSON.stringify({
@@ -133,7 +135,7 @@ export function createApp(db) {
         if (u || typeof name !== "string" || !name.trim() || name.length > 70)
           return fail("Check your name or sign in with your existing email.");
         const storeId = body.storeId || "main";
-        if (!(await one("SELECT id FROM stores WHERE id=$1",storeId))) return fail("Choose a valid store.");
+        if (!(await one("SELECT id FROM stores WHERE id=$1",storeId))) return fail("Choose a valid workshop.");
         u = await one(
           "INSERT INTO users(email,salt,hash,admin,data,role,store_id,name) VALUES($1,$2,$3,false,$4,'client',$5,$6) ON CONFLICT DO NOTHING RETURNING *",
           email,
@@ -171,6 +173,8 @@ export function createApp(db) {
     if (!user) return fail("Sign in again to continue.", 401);
     const chatResult = await handleChat({ db, req, res, fail, path, post, admin, body, user, scope });
     if (chatResult !== false) return chatResult;
+    const workshopResult = await handleWorkshop({ db, req, res, fail, path, post, admin, body, user, scope });
+    if (workshopResult !== false) return workshopResult;
     const conflict = () =>
       fail("Another change was saved. Reload before editing.", 409);
     async function save(email, data) {
@@ -230,14 +234,34 @@ export function createApp(db) {
         )
       )
         return fail("Invalid profile, vehicle or booking.");
-      return save(user.email, {
-        profile,
-        cars,
-        visits,
-        version,
-        history: prev.history,
-        notifications: prev.notifications || [],
-      });
+      // A vehicle moved to a new owner stays only as a record of past work.
+      if (!prev.cars.filter((c) => c.transferred).every((c) => cars.some((n) => isDeepStrictEqual(n, c))) ||
+        cars.some((c) => c.transferred && !prev.cars.some((o) => isDeepStrictEqual(o, c))) ||
+        prev.cars.some((c) => !cars.some((n) => n.id === c.id)))
+        return fail("Invalid vehicle.");
+      for (const v of visits) {
+        const old = prev.visits.find((o) => o.id === v.id);
+        if (old && isDeepStrictEqual(old, v)) continue;
+        if (v.status === "Requested") {
+          if (!v.service.trim() || cars.find((c) => c.id === v.car).transferred) return fail("Choose a service and one of your vehicles.");
+          if (!validSlot(v.date, v.time)) return fail("This time has passed or is not available. Choose another time.");
+        } else if (old?.status === "Confirmed" && (await cardExists(db, user.email, v.id)))
+          return fail("Your vehicle is already at the workshop. Contact us to cancel.", 409);
+      }
+      try {
+        const updated = await db.tx(async (q) => {
+          await checkPlates(q, user.email, prev.cars, cars);
+          return q.one(
+            "UPDATE users SET data=$1 WHERE email=$2 AND (data->>'version')::int=$3 RETURNING data",
+            JSON.stringify({ profile, cars, visits, version: version + 1, history: prev.history, notifications: prev.notifications || [] }),
+            user.email, version,
+          );
+        });
+        return updated ? res.json(updated.data) : conflict();
+      } catch (err) {
+        if (err instanceof Stop) return res.status(err.status).json({ error: err.message, code: err.code });
+        throw err;
+      }
     }
     if (!admin && !user.admin && path === "/client-notifications") {
       const items=user.data.notifications||[];
@@ -259,7 +283,10 @@ export function createApp(db) {
       const messages = messageRows.map(m=>({...m.body,id:m.id,created:m.created}));
       const customers = customerRows.map(c=>c.data);
       const seen = new Set(reads.map(r=>r.notification_id));
+      const { cards, claims } = await adminWorkshop(db, scope);
       const notifications = [
+        ...cards.filter(c=>c.body.answered).map(c=>({id:"card:"+digest(JSON.stringify([c.email,c.visit_id,c.body.answered])),title:"Customer answered an estimate",detail:customers.find(x=>x.profile.email===c.email)?.profile.name||c.email,date:c.body.answered,route:"bookings"})),
+        ...claims.filter(c=>c.status==="pending").map(c=>({id:"claim:"+c.id,title:"Vehicle claim",detail:c.car.plate+" · "+c.to_name,date:new Date(c.created).toISOString(),route:"vehicles"})),
         ...messages.map(m=>({id:"message:"+m.id,title:"Contact message",detail:m.name+" · "+m.service,date:m.created,route:"inbox"})),
         ...customers.flatMap(c=>c.visits.map(v=>({id:"booking:"+digest(JSON.stringify([c.profile.email,v.id])),title:"Booking · "+v.status,detail:c.profile.name+" · "+v.service,date:v.date+" "+v.time,route:"bookings"})))
       ].map(n=>({...n,unread:!seen.has(n.id)})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -274,7 +301,7 @@ export function createApp(db) {
       }
       const rows=await all("SELECT * FROM records WHERE store_id=$1 ORDER BY updated DESC",scope);
       const records=Object.fromEntries(["inventory","employees","jobs","campaigns","expenses","suppliers","settings"].map(kind=>[kind,rows.filter(r=>r.kind===kind)]));
-      return res.json({messages,customers,notifications,records,chatUnread:await chatUnread(db,scope)});
+      return res.json({messages,customers,notifications,records,cards,claims,chatUnread:await chatUnread(db,scope)});
     }
     // The public brand website, theme, and published gallery are shared across stores.
     if (["/upload","/site","/theme"].includes(path) && user.role !== "super_admin")
@@ -332,6 +359,10 @@ export function createApp(db) {
       };
       if (!transitions[v.status]?.includes(status))
         return fail("Invalid booking status");
+      if (status === "Cancelled" && v.status === "Confirmed" && (await pendingItems(db, email, id)))
+        return fail("Remove the open estimate lines before you cancel this booking.");
+      if (status === "Completed" && (await pendingItems(db, email, id)))
+        return fail("The customer has not answered every estimate line yet.");
       if (status === "Completed") {
         const invoice = data.history.find((r) => r.booking === id);
         if (

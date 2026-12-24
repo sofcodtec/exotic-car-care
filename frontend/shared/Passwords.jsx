@@ -24,7 +24,7 @@ export function PasswordRecovery() {
   if(mode==="done") return <div className="mt-4 border rounded-lg p-3"><p role="status">{status}</p><button type="button" className="underline mt-2" onClick={()=>open("")}>Back to sign in</button></div>;
   return <section aria-label="Password recovery" className="mt-5 border border-neutral-300 rounded-lg p-4">
     <h2 className="text-xl font-bold mb-2">{mode==="forgot"?"Forgot password":"Reset password"}</h2>
-    <p className="text-sm mb-3">{mode==="forgot"?"Enter your account email to receive a password reset link. If email is unavailable, contact your store administrator for a verified code.":"Choose a new password using your email reset link or a one-time code from your store administrator. It expires after 15 minutes."}</p>
+    <p className="text-sm mb-3">{mode==="forgot"?"Enter your account email to receive a password reset link. If email is unavailable, contact your workshop administrator for a verified code.":"Choose a new password using your email reset link or a one-time code from your workshop administrator. It expires after 15 minutes."}</p>
     <form onSubmit={submit}>
       <input name="email" type="email" aria-label="Recovery email" placeholder="Account email" required autoComplete="email" defaultValue={link?.get("email")||""}/>
       {mode==="reset"&&<>

@@ -44,7 +44,7 @@ export default function AdminChat() {
   const person = people.find((p) => p.email === email) || (threads || []).find((t) => t.email === email);
   return (
     <>
-      <div className="ecc-ad-page-head"><div><h1>Customer chat</h1><p>Messages from the client portal for the active store.</p></div></div>
+      <div className="ecc-ad-page-head"><div><h1>Customer chat</h1><p>Messages from the client portal for the active workshop.</p></div></div>
       <section className={"ecc-ad-panel ecc-inbox " + (email ? "has-open" : "")}>
         <div className="ecc-inbox-people">
           <input type="search" aria-label="Search customers" placeholder="Search customers" value={query} onChange={(e) => setQuery(e.target.value)} />

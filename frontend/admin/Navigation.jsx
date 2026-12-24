@@ -301,7 +301,7 @@ export function Sidebar({ route }) {
           ["customize", "palette", "Customize"],
           ["inbox", "inbox", "Client inbox"],
           ["records","database","Workshop records"],
-          ["access","manage_accounts","Users & stores"],
+          ["access","manage_accounts","Users & workshops"],
           ["account","person","My account"],
         ].filter(([id])=> !["work","customize"].includes(id)||role==="super_admin").filter(([id])=>id!=="access"||["super_admin","store_admin"].includes(role)).map(([id, icon, text]) => (
           <a
@@ -608,7 +608,7 @@ export function MobileMenu({ route }) {
           ["customize", "palette", "Customize"],
           ["inbox", "inbox", "Client inbox"],
           ["records","database","Workshop records"],
-          ["access","manage_accounts","Users & stores"],
+          ["access","manage_accounts","Users & workshops"],
           ["account","person","My account"],
         ].filter(([id])=> !["work","customize"].includes(id)||role==="super_admin").filter(([id])=>id!=="access"||["super_admin","store_admin"].includes(role)).map(([id, icon, text]) => (
           <a

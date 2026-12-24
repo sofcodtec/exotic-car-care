@@ -259,8 +259,8 @@ function Contact({ site, choices, serviceError, session }) {
                 <option key={c}>{c}</option>
               ))}
             </select>
-            <select name="storeId" aria-label="Store" defaultValue={session.storeId||"main"}>
-              {(session.stores||[{id:"main",name:"Main Store"}]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+            <select name="storeId" aria-label="Workshop" defaultValue={session.storeId||"main"}>
+              {(session.stores||[{id:"main",name:"Main Workshop"}]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
             <textarea
               name="message"
@@ -445,8 +445,8 @@ export default function Website({ route, session, authenticate, logout, serviceE
                   maxLength="70"
                 />
               )}
-              {register&&<select name="storeId" aria-label="Choose your store" defaultValue="main" required>
-                {(session.stores||[{id:"main",name:"Main Store"}]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+              {register&&<select name="storeId" aria-label="Choose your workshop" defaultValue="main" required>
+                {(session.stores||[{id:"main",name:"Main Workshop"}]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
               </select>}
               <input
                 type="email"

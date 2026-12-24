@@ -6,8 +6,8 @@ export const Icon=({name})=><span className="material-symbols-outlined ecc-ad-ic
 const sections=[
  ["Operations",[["dashboard","Dashboard","dashboard"],["bookings","Bookings","calendar_month"],["chat","Customer chat","forum"],["workshop-jobs","Workshop Jobs","build"],["home-services","Home Services","home_repair_service"],["pickup-delivery","Pickup & Delivery","local_shipping"]]],
  ["Garage & fleet",[["customers","Customers","group"],["vehicles","Vehicles","directions_car"],["inventory","Inventory","inventory_2"],["employees","Employees","badge"]]],
- ["Business",[["finance","Finance","account_balance_wallet"],["crm-marketing","CRM & Marketing","campaign"],["reports","Reports","bar_chart"],["settings","Settings","settings"]]],
- ["Management",[["work","Portfolio","photo_library"],["customize","Customize","palette"],["inbox","Client inbox","inbox"],["records","Workshop records","database"],["access","Users & stores","manage_accounts"],["account","My account","person"]]]
+ ["Business",[["finance","Finance","account_balance_wallet"],["reports","Reports","bar_chart"],["settings","Settings","settings"]]],
+ ["Management",[["work","Portfolio","photo_library"],["customize","Customize","palette"],["inbox","Client inbox","inbox"],["records","Workshop records","database"],["access","Users & workshops","manage_accounts"],["account","My account","person"]]]
 ];
 export const routeTitle=route=>route==="dashboard"?"Workshop Dashboard":sections.flatMap(s=>s[1]).find(s=>s[0]===route)?.[1]||route;
 export default function AdminShell({session,route,dark,toggleTheme,logout,children}){
@@ -23,7 +23,7 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
   function toggleNotifications(){if(open){setOpen(false);return}setOpen(true);if(unread.length)read(unread.map(n=>n.id))}
   const searchItems=data?[
     ...visitsOf(data).map(({c,v,car})=>({title:v.service,detail:[c.profile.name,car?.plate,v.date,v.status].filter(Boolean).join(" · "),route:"bookings"})),
-    ...data.customers.flatMap(c=>[{title:c.profile.name,detail:c.profile.email,route:"customers"},...c.cars.map(car=>({title:car.model,detail:car.plate,route:"vehicles"}))]),
+    ...data.customers.flatMap(c=>[{title:c.profile.name,detail:c.profile.email,route:"customers"},...c.cars.filter(car=>!car.transferred).map(car=>({title:car.model,detail:car.plate,route:"vehicles"}))]),
     ...["jobs","inventory"].flatMap(k=>data.records[k].map(r=>({title:r.body.name,detail:Object.values(r.body).slice(1).join(" · "),route:k==="jobs"?"workshop-jobs":"inventory"})))
   ]:[];
   const matches=query.trim()?searchItems.filter(x=>(x.title+" "+x.detail).toLowerCase().includes(query.trim().toLowerCase())).slice(0,8):[];
@@ -48,7 +48,7 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
         <div className="ecc-ad-header-right">
           <button className="ecc-ad-icon-btn" onClick={toggleTheme} aria-label={dark?"Light mode":"Dark mode"}><Icon name={dark?"light_mode":"dark_mode"}/></button>
           <div className="ecc-ad-bell" ref={bell}><button className="ecc-ad-icon-btn" onClick={toggleNotifications} aria-expanded={open} aria-label="Notifications"><Icon name="notifications"/>{unread.length>0&&<span className="ecc-ad-dot" aria-label="Unread notifications"/>}</button>
-          {open&&<div className="ecc-ad-pop ecc-ad-notifications"><div className="ecc-ad-pop-head"><div><strong>Notifications</strong><small>{unread.length} unread · {store?.name||"Active store"}</small></div>{unread.length>0&&<button className="ecc-ad-btn small" disabled={readBusy} onClick={()=>read(unread.map(n=>n.id))}>Mark all read</button>}</div>
+          {open&&<div className="ecc-ad-pop ecc-ad-notifications"><div className="ecc-ad-pop-head"><div><strong>Notifications</strong><small>{unread.length} unread · {store?.name||"Active workshop"}</small></div>{unread.length>0&&<button className="ecc-ad-btn small" disabled={readBusy} onClick={()=>read(unread.map(n=>n.id))}>Mark all read</button>}</div>
             {notice&&<p role="alert">{notice}</p>}
             {!data?<p>Loading notifications…</p>:!data.notifications.length?<p>No booking or contact activity yet.</p>:<div className="ecc-ad-notification-list">{data.notifications.map(n=><a key={n.id} href={"#"+n.route} onClick={()=>setOpen(false)}><span className={"ecc-ad-notif-icon "+(n.unread?"unread":"")}><Icon name={n.route==="inbox"?"mail":"calendar_month"}/></span><div><strong>{n.title}</strong><small>{n.detail}</small><small>{String(n.date).slice(0,16).replace("T"," ")}</small></div>{n.unread&&<span className="ecc-ad-new">New</span>}</a>)}</div>}</div>}
           </div>
@@ -56,7 +56,7 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
         </div>
       </header>
       <main className="ecc-ad-content">
-        <div className="ecc-ad-context"><span><span className="ecc-ad-live-dot"/> {store?.name||"Active store"}</span><button className="ecc-ad-btn small" disabled={busy} onClick={refresh}><Icon name="refresh"/>{busy?"Syncing…":"Refresh"}</button></div>
+        <div className="ecc-ad-context"><span><span className="ecc-ad-live-dot"/> {store?.name||"Active workshop"}</span><button className="ecc-ad-btn small" disabled={busy} onClick={refresh}><Icon name="refresh"/>{busy?"Syncing…":"Refresh"}</button></div>
         {error&&<div className="ecc-ad-alert" role="alert">{error} {data?"Showing last successfully loaded data.":""} <button onClick={refresh}>Retry</button></div>}
         {children}
       </main>

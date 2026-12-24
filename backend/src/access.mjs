@@ -11,7 +11,7 @@ export const canManage = u => ["super_admin","store_admin"].includes(u?.role);
 const manageTarget = (actor, target) => !!target && target.role !== "super_admin" &&
   (actor?.role === "super_admin" || (actor?.role === "store_admin" &&
     target.store_id === actor.store_id && ["staff","client"].includes(target.role)));
-const resetMessage = "If the account exists, a password reset has been requested. Check your email for a reset link or contact your store administrator if it does not arrive.";
+const resetMessage = "If the account exists, a password reset has been requested. Check your email for a reset link or contact your workshop administrator if it does not arrive.";
 export async function rateLimit(db, req, category, email, max = 12) {
   // Vercel sets x-real-ip itself; the socket address there is only its proxy.
   const address = (hosted() && req.headers["x-real-ip"]) || req.socket.remoteAddress || "unknown";
@@ -55,7 +55,7 @@ export async function handleAccess({db, req, res, fail, path, post, admin, body,
           }
         } else await all("INSERT INTO password_resets(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET requested=now()", email);
       }
-      return res.json({ok:true,message:configured?resetMessage:"Email delivery is not configured. The request has been recorded if the account exists. Contact your store administrator for a verified one-time reset code."});
+      return res.json({ok:true,message:configured?resetMessage:"Email delivery is not configured. The request has been recorded if the account exists. Contact your workshop administrator for a verified one-time reset code."});
     }
     if (typeof body.code !== "string" || !/^[a-zA-Z0-9_-]{32}$/.test(body.code.trim()) || !validPassword(body.password, admin))
       return fail("Enter the one-time reset code and a new password ("+(admin?14:8)+"–128 characters).");
@@ -83,7 +83,7 @@ export async function handleAccess({db, req, res, fail, path, post, admin, body,
   if (!admin) return false;
   if (post && path === "/switch-store") {
     if (user?.role !== "super_admin") return fail("Access denied",403);
-    if (!(await one("SELECT id FROM stores WHERE id=$1",body.storeId))) return fail("Choose a valid store.");
+    if (!(await one("SELECT id FROM stores WHERE id=$1",body.storeId))) return fail("Choose a valid workshop.");
     await all("UPDATE sessions SET store_id=$1 WHERE id=$2 AND email=$3",body.storeId,sid,user.email);
     return state({...user, selected_store:body.storeId});
   }
@@ -103,15 +103,15 @@ export async function handleAccess({db, req, res, fail, path, post, admin, body,
   if (path==="/stores/create") {
     if (!superAdmin) return fail("Access denied",403);
     const name=nameValue(body.name),address=typeof body.address==="string"?body.address.trim().slice(0,300):"";
-    if (!name) return fail("Enter a store name.");
+    if (!name) return fail("Enter a workshop name.");
     const row=await one("INSERT INTO stores(id,name,address) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id,name,address",randomUUID(),name,address);
-    return row?res.json(row):fail("A store with that name already exists.",409);
+    return row?res.json(row):fail("A workshop with that name already exists.",409);
   }
   if (path==="/users/create") {
     const email=emailValue(body.email),name=nameValue(body.name);
     const role=body.role,storeId=superAdmin?body.storeId:scope;
     if (!name || !validEmail(email) || !validPassword(body.password,true) || !(superAdmin ? ["store_admin","staff"] : ["staff"]).includes(role)) return fail("Enter a name, email, permitted role and a password of 14–128 characters.");
-    if (!(await one("SELECT id FROM stores WHERE id=$1",storeId))) return fail("Choose a valid store.");
+    if (!(await one("SELECT id FROM stores WHERE id=$1",storeId))) return fail("Choose a valid workshop.");
     const salt=token(),hash=await derive(body.password,salt,64);
     const row=await one(`INSERT INTO users(email,salt,hash,admin,data,role,store_id,name) VALUES($1,$2,$3,true,NULL,$4,$5,$6)
       ON CONFLICT DO NOTHING RETURNING email,name,role,store_id,active`,email,salt,hash,role,storeId,name);

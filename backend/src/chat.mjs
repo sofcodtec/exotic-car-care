@@ -42,7 +42,7 @@ export async function handleChat({ db, req, res, fail, path, post, admin, body, 
   if (!post) return fail("Access denied", 403);
   const email = emailValue(body.email);
   if (!(await db.one("SELECT email FROM users WHERE email=$1 AND store_id=$2 AND NOT admin", email, scope)))
-    return fail("Customer not found in this store.", 404);
+    return fail("Customer not found in this workshop.", 404);
   if (sending)
     await db.all("INSERT INTO chat_messages(email,sender,staff_name,body) VALUES($1,'staff',$2,$3)", email, user.name, text);
   else if (path === "/chat/read") {

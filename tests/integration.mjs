@@ -274,7 +274,6 @@ try {
     "inventory",
     "employees",
     "workshop-jobs",
-    "crm-marketing",
     "settings",
   ]) {
     await p.goto(url + "admin#" + route);

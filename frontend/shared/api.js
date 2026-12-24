@@ -18,7 +18,7 @@ export async function request(path, options = {}, timeout = 8000) {
     const error = data.error || "Could not complete this request.";
     if (response.status >= 500)
       window.dispatchEvent(new CustomEvent("ecc-api-unavailable", { detail: error }));
-    throw Error(error);
+    throw Object.assign(Error(error), { code: data.code });
   }
   return data;
 }

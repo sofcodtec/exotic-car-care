@@ -36,7 +36,7 @@ import Manage, { contrast } from "./admin/Manage";
 import { adminArea, api, defaults } from "./shared/api";
 import "./shared/brand.css";
 const screens = {
-  access: [Access, "Exotic Car Care — Users & stores"],
+  access: [Access, "Exotic Car Care — Users & workshops"],
   account: [Access, "Exotic Car Care — My account"],
   work: [Manage, "Portfolio"],
   customize: [Manage, "Customize theme"],
@@ -46,7 +46,6 @@ const screens = {
   client: [Client, "Exotic Car Care — Client Portal"],
   dashboard: [Live, "Exotic Car Care — Admin Dashboard"],
   bookings: [Live, "Exotic Car Care — Bookings & Appointments"],
-  "crm-marketing": [Live, "Exotic Car Care — CRM & Marketing"],
   customers: [Live, "Exotic Car Care — Customer Directory & Profiles"],
   employees: [Live, "Exotic Car Care — Employees & Technician Roster"],
   finance: [Live, "Exotic Car Care — Finance & Invoicing"],
