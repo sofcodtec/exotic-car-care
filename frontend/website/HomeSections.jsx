@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { vehicleModels } from "../shared/catalog";
+import { photo, preloadPhoto } from "../shared/photo";
 import "./refresh.css";
 function Icon({ name }) {
   return (
@@ -37,6 +38,7 @@ export function Dropdown({ account, logout, active, onOpen }) {
         ["client/history", "history", "Service history"],
         ["client/payments", "account_balance_wallet", "Payments"],
         ["client/profile", "person", "Profile"],
+        ["client/chat", "forum", "Chat with us"],
       ]
     : [
         ["services", "build", "Workshop Services"],
@@ -112,13 +114,21 @@ export function Vehicles({ book }) {
     [vehicleModels[5], "swift", "Keep your Swift ready for the city with a battery test, fluid checks and tyre care."],
   ];
   const [model, image, copy] = cards[index];
+  const section = useRef(null);
+  useEffect(() => {
+    // Fetch the other cars shortly before this section is reached, so a tap changes the photo at once.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      cards.forEach((card) => preloadPhoto(card[1]));
+    }, { rootMargin: "500px" });
+    observer.observe(section.current);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section className="af-wrap local-cars">
-      <img
-        src={"/images/exotic/" + image + ".png"}
-        alt={model}
-        loading="eager"
-      />
+    <section className="af-wrap local-cars" ref={section}>
+      {/* The key replaces the photo at once instead of keeping the previous car while loading. */}
+      <img key={image} {...photo(image)} alt={model} loading="lazy" />
       <div>
         <sup>Vehicles we service</sup>
         <h2>

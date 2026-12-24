@@ -2,7 +2,7 @@
 export const serviceSlug = (s) => s.slug || String(s.name || "").normalize("NFKC")
   .toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 export const serviceLink = (s) => "#service/" + encodeURIComponent(serviceSlug(s));
-const photo = (name) => "/images/exotic/" + name + ".png";
+const photo = (name) => "/images/exotic/" + name + ".webp";
 const seeds = {
   "mechanical-repair": ["mechanic","engine","Restore confidence in every drive.",
     "Unusual noises, vibrations or changes in braking and handling can signal a mechanical issue. Our workshop starts with a focused inspection to identify the cause. We explain the recommended repairs, the parts involved and the estimated cost before work begins.",

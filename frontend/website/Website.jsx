@@ -80,7 +80,9 @@ const heroes = {
     282,
   ],
 };
+import { photo } from "../shared/photo";
 import {
+  defaultWhatsapp,
   pics,
   icons,
   initialSite,
@@ -105,7 +107,7 @@ function Photo({ box, alt = "" }) {
       aria-label={alt || undefined}
       style={{
         aspectRatio: w + "/" + h,
-        backgroundImage: "url(/photos/" + file + ".png)",
+        backgroundImage: "url(/photos/" + file + ".webp)",
         backgroundSize: 102400 / w + "% " + 153600 / h + "%",
         backgroundPosition:
           (100 * x) / (1024 - w) + "% " + (100 * y) / (1536 - h) + "%",
@@ -116,7 +118,7 @@ function Photo({ box, alt = "" }) {
 function BrandedPhoto({ name, alt }) {
   return (
     <div className={"af-photo branded-photo branded-" + name}>
-      <img alt={alt} src={"/images/exotic/" + name + ".png"} />
+      <img alt={alt} {...photo(name)} />
     </div>
   );
 }
@@ -316,7 +318,7 @@ export default function Website({ route, session, authenticate, logout, serviceE
   useWebsiteMotion(websiteRef, route);
   useInertialScroll(websiteRef, route);
   const site = session.site || initialSite;
-  const whatsappNumber=String(site.whatsapp||"").replace(/\D/g,"");
+  const whatsappNumber=String(site.whatsapp||defaultWhatsapp).replace(/\D/g,"");
   const choices = serviceNames(site),
     plans = site.plans;
   const list = site.services.filter((s) => s.enabled && !s.home),
@@ -481,7 +483,8 @@ export default function Website({ route, session, authenticate, logout, serviceE
           <div key={route} className={"af-hero " + (home || about ? "light" : "")}>
             {home ? (
               <img
-                src="/images/exotic/pakistan.png"
+                {...photo("pakistan")}
+                fetchPriority="high"
                 alt="Toyota Prado and Hilux Vigo at the workshop"
               />
             ) : about || door || pickup ? (
@@ -592,13 +595,13 @@ export default function Website({ route, session, authenticate, logout, serviceE
                   entry => { const {name:s, image:i, description}=entry; return (
                     <a key={s} href={serviceLink(entry)} aria-label={"View details: "+s}>
                       {entry.heroImage ? <img src={entry.heroImage} alt="" loading="lazy"/> : i < 0 ? (
-                        <img src="/images/exotic/swift.png" alt="" />
+                        <img loading="lazy" src="/images/exotic/swift-m.webp" alt="" />
                       ) : door ? (
                         <Photo
                           box={["home-service", 41 + i * 195, 521, 177, 101]}
                         />
                       ) : [0,6,8].includes(i) ? (
-                        <img loading="lazy" src={i === 6 ? "/images/exotic/wash.png" : "/images/exotic/engine.png"} alt={s} />
+                        <img loading="lazy" src={i === 6 ? "/images/exotic/wash-m.webp" : "/images/exotic/engine-m.webp"} alt={s} />
                       ) : i < 6 ? (
                         <img
                           src={"/images/services/" + pics[i] + ".webp"}
@@ -923,7 +926,14 @@ export default function Website({ route, session, authenticate, logout, serviceE
             </div>
           </div>
       </footer>
-      {!auth && /^[1-9]\d{7,14}$/.test(whatsappNumber) && <a className="ecc-whatsapp-float" href={"https://wa.me/"+whatsappNumber+"?text="+encodeURIComponent("Hi Exotic Car Care, I would like to ask about your services.")} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><span className="material-symbols-outlined" aria-hidden="true">chat</span><span>WhatsApp</span></a>}
+      {!auth && /^[1-9]\d{7,14}$/.test(whatsappNumber) && (
+        <a className="ecc-whatsapp-float" href={"https://wa.me/"+whatsappNumber+"?text="+encodeURIComponent("Hi Exotic Car Care, I would like to ask about your services.")} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+          <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/>
+            <path fill="#fff" d="M9 7.5c.3 0 .5 0 .7.5l.8 1.9c.1.2 0 .4-.1.6l-.6.7c.8 1.5 1.9 2.6 3.5 3.3l.6-.8c.2-.2.4-.3.6-.2l1.9.9c.3.1.4.3.4.5 0 1-.9 1.9-2 2-1.2.1-3-.5-4.7-2-1.7-1.6-2.7-3.4-2.6-4.7.1-1.1.6-2.7 1.5-2.7z"/>
+          </svg>
+        </a>
+      )}
     </div>
   );
 }

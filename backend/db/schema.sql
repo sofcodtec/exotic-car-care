@@ -56,3 +56,15 @@ CREATE TABLE IF NOT EXISTS notification_reads (
   read_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(email,store_id,notification_id)
 );
+
+-- Portal chat between a customer and the staff of that customer's store.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id serial PRIMARY KEY,
+  email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  sender text NOT NULL CHECK (sender IN ('client','staff')),
+  staff_name text,
+  body text NOT NULL,
+  seen boolean NOT NULL DEFAULT false,
+  created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_messages_email_idx ON chat_messages(email,id);

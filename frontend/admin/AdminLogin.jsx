@@ -33,7 +33,7 @@ export default function AdminLogin({ authenticate, serviceError }) {
           <PasswordRecovery />
         </div>
         <div className="af-photo branded-photo branded-mechanic">
-          <img alt="Exotic Car Care technician" src="/images/exotic/mechanic.png" />
+          <img alt="Exotic Car Care technician" src="/images/exotic/mechanic.webp" />
         </div>
       </section>
     </div>

@@ -171,3 +171,5 @@ export function choices(site) {
     ...site.plans.map((p) => p[0]),
   ];
 }
+// Used until a WhatsApp number is saved in Admin > Customize. Replace with the business number.
+export const defaultWhatsapp = "923001234567";

@@ -162,9 +162,9 @@ export default function Overview({
               >
                 <img
                   src={
-                    [0,6,8].includes(s.image) ? (s.image === 6 ? "/images/exotic/wash.png" : "/images/exotic/engine.png") : pics[s.image]
+                    [0,6,8].includes(s.image) ? (s.image === 6 ? "/images/exotic/wash-m.webp" : "/images/exotic/engine-m.webp") : pics[s.image]
                       ? "/images/services/" + pics[s.image] + ".webp"
-                      : "/images/exotic/corolla.png"
+                      : "/images/exotic/corolla-m.webp"
                   }
                   alt=""
                 />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import "material-symbols/outlined.css";
+import "./shared/icons.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
@@ -28,6 +28,7 @@ import AdminShell from "./admin/AdminShell";
 import { AdminDataProvider } from "./admin/AdminData";
 import Client from "./client/Client";
 import Website, { pages } from "./website/Website";
+import AdminChat from "./admin/AdminChat";
 import AdminLogin from "./admin/AdminLogin";
 import Access from "./admin/Access";
 import { AdminContext } from "./admin/AccessContext";
@@ -41,6 +42,7 @@ const screens = {
   customize: [Manage, "Customize theme"],
   records: [Manage,"Workshop records"],
   inbox: [Live, "Client inbox"],
+  chat: [AdminChat, "Exotic Car Care — Customer chat"],
   client: [Client, "Exotic Car Care — Client Portal"],
   dashboard: [Live, "Exotic Car Care — Admin Dashboard"],
   bookings: [Live, "Exotic Car Care — Bookings & Appointments"],

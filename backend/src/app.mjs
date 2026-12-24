@@ -3,6 +3,7 @@ import { timingSafeEqual, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { derive, token, hosted } from "./db.mjs";
 import { validSite, upload, serve, mediaPattern } from "./media.mjs";
+import { handleChat, chatUnread } from "./chat.mjs";
 import { digest, handleAccess, rateLimit } from "./access.mjs";
 export function createApp(db) {
   const app = express(),
@@ -168,6 +169,8 @@ export function createApp(db) {
       return state(u);
     }
     if (!user) return fail("Sign in again to continue.", 401);
+    const chatResult = await handleChat({ db, req, res, fail, path, post, admin, body, user, scope });
+    if (chatResult !== false) return chatResult;
     const conflict = () =>
       fail("Another change was saved. Reload before editing.", 409);
     async function save(email, data) {
@@ -271,7 +274,7 @@ export function createApp(db) {
       }
       const rows=await all("SELECT * FROM records WHERE store_id=$1 ORDER BY updated DESC",scope);
       const records=Object.fromEntries(["inventory","employees","jobs","campaigns","expenses","suppliers","settings"].map(kind=>[kind,rows.filter(r=>r.kind===kind)]));
-      return res.json({messages,customers,notifications,records});
+      return res.json({messages,customers,notifications,records,chatUnread:await chatUnread(db,scope)});
     }
     // The public brand website, theme, and published gallery are shared across stores.
     if (["/upload","/site","/theme"].includes(path) && user.role !== "super_admin")

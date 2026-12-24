@@ -2,6 +2,7 @@ import { ChangePassword } from "../shared/Passwords";
 import { api } from "../shared/api";
 import React, { useState, useEffect, useRef } from "react";
 import "./client.css";
+import { ChatWindow, usePolling } from "../shared/Chat";
 import ClientNotifications from "./ClientNotifications";
 
 const tabs = [
@@ -11,6 +12,7 @@ const tabs = [
   "Service history",
   "Payments",
   "Profile",
+  "Chat",
 ];
 const pages = [
   "client",
@@ -19,6 +21,7 @@ const pages = [
   "client/history",
   "client/payments",
   "client/profile",
+  "client/chat",
 ];
 import { choices, initialSite, vehicleModels } from "../shared/catalog";
 const day = (offset = 0) => {
@@ -93,6 +96,20 @@ export default function Client({
     [mode, setMode] = useState("Workshop");
   const { profile, cars, visits, history } = data;
   const page = Math.max(0, pages.indexOf(route));
+  const [chat, setChat] = useState(null),
+    [chatError, setChatError] = useState("");
+  async function refreshChat() {
+    try {
+      let next = await api("chat");
+      const newest = next.messages.filter((m) => m.sender === "staff").at(-1);
+      if (page === 6 && next.unread && newest) next = await api("chat/read", { upTo: newest.id });
+      setChat(next);
+      setChatError("");
+    } catch (err) {
+      setChatError(err.message);
+    }
+  }
+  usePolling(refreshChat, page === 6 ? 5000 : 20000);
   const car = (id) => cars.find((c) => c.id === id);
   const ordered = [...visits].sort((a, b) =>
     (a.date + a.time).localeCompare(b.date + b.time),
@@ -380,10 +397,12 @@ export default function Client({
                     "history",
                     "account_balance_wallet",
                     "person",
+                    "forum",
                   ][i]
                 }
               />
               {t}
+              {i === 6 && page !== 6 && chat?.unread > 0 && <span className="ecc-chat-badge" aria-label={chat.unread + " unread messages"}>{chat.unread}</span>}
             </a>
           ))}
         </nav>
@@ -479,6 +498,17 @@ export default function Client({
           </section>
         )}
         {page===5&&<ChangePassword onChanged={()=>{location.hash="login";location.reload()}}/>}
+        {page === 6 && (
+          <section className="cl-card cl-chat">
+            <ChatWindow
+              messages={chat?.messages}
+              mine="client"
+              error={chatError}
+              empty="Ask us about your car, booking or invoice. Our team will reply here."
+              send={async (message) => setChat(await api("chat", { message }))}
+            />
+          </section>
+        )}
         <footer className="cl-row">
           <p>Exotic Car Care · {(session.site || initialSite).address}</p>
           <a href="#home">Website</a>

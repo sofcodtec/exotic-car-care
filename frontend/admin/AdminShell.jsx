@@ -4,7 +4,7 @@ import {useAdminData,visitsOf,lowStock} from "./AdminData";
 import "./admin-ui.css";
 export const Icon=({name})=><span className="material-symbols-outlined ecc-ad-icon" aria-hidden="true">{name}</span>;
 const sections=[
- ["Operations",[["dashboard","Dashboard","dashboard"],["bookings","Bookings","calendar_month"],["workshop-jobs","Workshop Jobs","build"],["home-services","Home Services","home_repair_service"],["pickup-delivery","Pickup & Delivery","local_shipping"]]],
+ ["Operations",[["dashboard","Dashboard","dashboard"],["bookings","Bookings","calendar_month"],["chat","Customer chat","forum"],["workshop-jobs","Workshop Jobs","build"],["home-services","Home Services","home_repair_service"],["pickup-delivery","Pickup & Delivery","local_shipping"]]],
  ["Garage & fleet",[["customers","Customers","group"],["vehicles","Vehicles","directions_car"],["inventory","Inventory","inventory_2"],["employees","Employees","badge"]]],
  ["Business",[["finance","Finance","account_balance_wallet"],["crm-marketing","CRM & Marketing","campaign"],["reports","Reports","bar_chart"],["settings","Settings","settings"]]],
  ["Management",[["work","Portfolio","photo_library"],["customize","Customize","palette"],["inbox","Client inbox","inbox"],["records","Workshop records","database"],["access","Users & stores","manage_accounts"],["account","My account","person"]]]
@@ -15,7 +15,7 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
   const [drawer,setDrawer]=useState(false),[open,setOpen]=useState(false),[query,setQuery]=useState(""),[notice,setNotice]=useState(""),[readBusy,setReadBusy]=useState(false);
   const bell=useRef(null),searchRef=useRef(null);
   const unread=(data?.notifications||[]).filter(n=>n.unread);
-  const counts=data?{bookings:visitsOf(data).length,"workshop-jobs":data.records.jobs.length,inventory:lowStock(data).length,inbox:data.messages.length}:{};
+  const counts=data?{bookings:visitsOf(data).length,"workshop-jobs":data.records.jobs.length,inventory:lowStock(data).length,inbox:data.messages.length,...(data.chatUnread?{chat:data.chatUnread}:{})}:{};
   const store=session.stores?.find(s=>s.id===session.storeId);
   useEffect(()=>{setDrawer(false);setOpen(false);setQuery("");setNotice("")},[route]);
   useEffect(()=>{const close=e=>{if(!bell.current?.contains(e.target))setOpen(false);if(!searchRef.current?.contains(e.target))setQuery("")};const escape=e=>{if(e.key==="Escape"){setOpen(false);setDrawer(false);setQuery("")}};document.addEventListener("pointerdown",close);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",escape)}},[]);
@@ -36,7 +36,7 @@ export default function AdminShell({session,route,dark,toggleTheme,logout,childr
       <a className="ecc-ad-logo" href="#dashboard"><img src="/exotic-transparent.png" alt="Exotic Car Care"/></a>
       <div className="ecc-ad-nav-scroll"><div className="ecc-ad-store"><StoreControl/></div>
       <nav aria-label="Admin navigation">{sections.map(([label,links])=><div key={label} className="ecc-ad-nav-group"><div className="ecc-ad-nav-heading">{label}</div>
-      {links.filter(([k])=>permitted(k)&&(k!=="access"||["super_admin","store_admin"].includes(session.role))).map(([k,title,icon])=><a key={k} href={"#"+k} aria-current={route===k?"page":undefined} className={"ecc-ad-nav-link "+(route===k?"active":"")}><Icon name={icon}/><span>{title}</span>{counts[k]!==undefined&&<span data-count={k} title={k==="inventory"?"Items with 3 or fewer in stock":undefined} className={"ecc-ad-count "+(k==="inventory"&&counts[k]>0?"warning":"")}>{counts[k]}</span>}</a>)}</div>)}</nav></div>
+      {links.filter(([k])=>permitted(k)&&(k!=="access"||["super_admin","store_admin"].includes(session.role))).map(([k,title,icon])=><a key={k} href={"#"+k} aria-current={route===k?"page":undefined} className={"ecc-ad-nav-link "+(route===k?"active":"")}><Icon name={icon}/><span>{title}</span>{counts[k]!==undefined&&<span data-count={k} title={k==="inventory"?"Items with 3 or fewer in stock":undefined} className={"ecc-ad-count "+((k==="inventory"||k==="chat")&&counts[k]>0?"warning":"")}>{counts[k]}</span>}</a>)}</div>)}</nav></div>
       <footer className="ecc-ad-sidebar-footer"><a href="/" target="_blank" rel="noreferrer"><Icon name="language"/> Website <Icon name="open_in_new"/></a><button onClick={logout}><Icon name="logout"/> Sign out</button></footer>
     </aside>
     <div className="ecc-ad-main">

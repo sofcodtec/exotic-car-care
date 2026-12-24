@@ -317,7 +317,7 @@
   border-radius: 24px;
   background:
     linear-gradient(110deg, var(--surface) 0 45%, transparent 55%),
-    url(/images/exotic/civic.png) right center/55% auto no-repeat;
+    url(/images/exotic/civic.webp) right center/55% auto no-repeat;
 }
 .af-reviews {
   grid-template-columns: 1fr 1.3fr auto;
@@ -558,15 +558,19 @@
   .af-cta .af-line > div {
     max-width: none;
   }
+  .af-cta .af-line {
+    row-gap: 22px;
+  }
   .af-cta,
   .af-banner,
   .af-pair {
     padding-block: 28px;
   }
   .af-banner {
-    background: var(--surface) url(/images/exotic/civic.png) bottom
+    background: var(--surface) url(/images/exotic/civic-m.webp) bottom
       right/100% auto no-repeat;
-    padding-bottom: 60vw;
+    /* Photo height plus a gap, so the button never touches the photo. */
+    padding-bottom: calc(62vw + 26px);
   }
   .af-reviews > div:nth-child(2) {
     padding: 10px;
@@ -598,5 +602,5 @@
   }
 }
 
-/* Only rendered when a verified business WhatsApp number is set in Customize. */
-.af .ecc-whatsapp-float{position:fixed;right:24px;bottom:24px;z-index:70;display:inline-flex;align-items:center;gap:9px;padding:13px 18px;border-radius:999px;background:#128c55;color:white!important;font-size:14px;font-weight:700;box-shadow:0 6px 24px #0003;text-decoration:none;transition:background .2s,transform .2s}.af .ecc-whatsapp-float:hover{background:#0b7446;transform:translateY(-3px)}.af .ecc-whatsapp-float .material-symbols-outlined{font-size:23px}.af .ecc-whatsapp-float:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:600px){.af .ecc-whatsapp-float{right:16px;bottom:16px;padding:14px}.af .ecc-whatsapp-float>span:last-child{display:none}}
+/* WhatsApp button, bottom right. The number is set in Admin > Customize. */
+.af .ecc-whatsapp-float{position:fixed;right:20px;bottom:20px;z-index:70;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25d366;color:white!important;box-shadow:0 4px 14px #0004;transition:background .2s,transform .2s}.af .ecc-whatsapp-float:hover{background:#1fb457;transform:translateY(-3px)}.af .ecc-whatsapp-float:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:600px){.af .ecc-whatsapp-float{right:16px;bottom:16px}}

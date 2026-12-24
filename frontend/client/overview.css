@@ -125,7 +125,7 @@
   z-index: -1;
 }
 .g-car:before {
-  background: url(/images/exotic/pakistan.png) 76% center/cover no-repeat;
+  background: url(/images/exotic/pakistan.webp) 76% center/cover no-repeat;
 }
 .g-car:after {
   background:
@@ -458,3 +458,9 @@
 }
 
 
+
+/* Seven portal sections: two even rows on phones. */
+@media (max-width: 600px) {
+  .client .cl-top nav.cl-wrap { grid-template-columns: repeat(4, 1fr); column-gap: 4px; }
+  .client .cl-top nav.cl-wrap a { font-size: 11px; }
+}
