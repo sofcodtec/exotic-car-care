@@ -131,6 +131,15 @@ CREATE TABLE IF NOT EXISTS job_photos (
 );
 CREATE INDEX IF NOT EXISTS job_photos_visit_idx ON job_photos(email,visit_id);
 
+-- Photos that customers add to their own vehicles. The vehicle keeps the photo id.
+CREATE TABLE IF NOT EXISTS car_photos (
+  id uuid PRIMARY KEY,
+  email text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+  bytes bytea NOT NULL,
+  created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS car_photos_email_idx ON car_photos(email);
+
 -- Salaries are visible to the owner (super admin) only.
 CREATE TABLE IF NOT EXISTS salary_rates (
   employee_id uuid NOT NULL,

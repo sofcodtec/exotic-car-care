@@ -23,7 +23,7 @@ export default function Overview({
     .filter((s) => s.enabled && !s.home)
     .slice(0, 4);
   const metrics = [
-    ["directions_car", "My vehicles", cars.length, "vehicles"],
+    ["directions_car", "My garage", cars.length, "vehicles"],
     ["calendar_month", "Upcoming bookings", upcoming, "bookings"],
     ["build", "Completed services", history.length, "history"],
     [
@@ -36,7 +36,7 @@ export default function Overview({
   return (
     <div className="garage">
       <div className="g-feature">
-        <section className="g-car">
+        <section className="g-car" style={current?.photo ? { "--hero": "url(/api/photo/" + current.photo + ")" } : undefined}>
           <div className="g-label">
             <Icon name="garage" />
             My garage
@@ -58,13 +58,7 @@ export default function Overview({
             </p>
           )}
           <div className="g-buttons">
-            {current ? (
-              <button onClick={() => book({ car: current.id })}>
-                Book this vehicle <Icon name="arrow_forward" />
-              </button>
-            ) : (
-              add
-            )}
+            {add}
             {cars.length > 1 && (
               <select
                 aria-label="Switch vehicle"

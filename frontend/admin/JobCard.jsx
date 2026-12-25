@@ -2,22 +2,26 @@ import React, { useState } from "react";
 import { api } from "../shared/api";
 import { stages, itemsTotal } from "../shared/schedule.mjs";
 import { useAdminData, money, technicians } from "./AdminData";
+import { choices, initialSite } from "../shared/catalog";
+import { useAdmin } from "./AccessContext";
+import LineEditor, { charges, newLine, editLine, linesToSend } from "./LineEditor";
 import PickOrType from "./PickOrType";
 import JobPhotos from "./JobPhotos";
 import { Icon } from "./AdminShell";
 import "../shared/workshop.css";
 const blank = { stage: "Received", mileage: "", fuel: "", condition: "", belongings: "", findings: "", ready: "", technician: "", items: [], staffRevision: 0 };
+const asked = ({ id, price, qty }) => ({ id, price, qty: qty || 1 });
+const tagOf = (i) => i.type !== "part" ? "" : i.from === "client" ? "Brought by the customer" : i.from === "shop" ? "Outsourced" + (i.shop ? " · " + i.shop : "") + (i.cost ? " · bought for " + money(i.cost) : "") : "From our stock";
 const fuels = ["", "Empty", "1/4", "1/2", "3/4", "Full"];
-const draftOf = (card) => ({ ...card, items: card.items.filter((i) => i.status === "pending").map((i) => ({ ...i, price: String(i.price) })) });
+const draftOf = (card) => ({ ...card, items: [...card.items.filter((i) => i.status === "pending").map((i) => editLine(i)), ...(card.items.some((i) => i.name === charges) ? [] : [newLine("service", charges)])] });
 
 // Check-in, inspection and estimate for one booking. The customer answers in the portal.
 export default function JobCard({ customer, visit, card }) {
-  const { data, update } = useAdminData();
+  const { data, update } = useAdminData(), session = useAdmin().session;
   const saved = card || blank, editable = visit.status === "Confirmed";
   const [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [done, setDone] = useState("");
   const answered = saved.items.filter((i) => i.status !== "pending"), waiting = saved.items.filter((i) => i.status === "pending");
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
-  const line = (index, change) => set("items", draft.items.map((i, n) => (n === index ? { ...i, ...change } : i)));
   async function send(path, body, message) {
     setBusy(true);
     setError("");
@@ -29,8 +33,8 @@ export default function JobCard({ customer, visit, card }) {
   function save(e) {
     e.preventDefault();
     const { stage, mileage, technician, fuel, condition, belongings, findings, ready, staffRevision } = draft;
-    const items = draft.items.filter((i) => i.name.trim() || i.price !== "").map((i) => ({ id: i.id, name: i.name, price: Number(i.price) }));
-    send("card/save", { stage, mileage, technician, fuel, condition, belongings, findings, ready, staffRevision, items }, items.length ? "Saved. The customer can answer the estimate in the portal." : "Job card saved.");
+    const items = linesToSend(draft.items);
+    send("card/save", { stage, mileage, technician, fuel, condition, belongings, findings, ready, staffRevision, items }, items.length ? "estimate" : "Job card saved.");
   }
   if (!card && !editable) return null;
   return (
@@ -42,11 +46,12 @@ export default function JobCard({ customer, visit, card }) {
       {(answered.length > 0 || (!draft && waiting.length > 0)) && (
         <div className="ws-items">
           {[...answered, ...(draft ? [] : waiting)].map((i) => (
-            <div key={i.id} className={"ws-item " + i.status}><span>{i.name}</span><b>{money(i.price)}</b><em>{i.status === "pending" ? "Waiting for customer" : (i.status === "approved" ? "Approved" : "Declined") + (i.by === "staff" ? " by staff" : "")}</em></div>
+            <div key={i.id} className={"ws-item " + i.status}><span>{i.name}{i.qty > 1 && " × " + i.qty}<small className="ln-tag">{tagOf(i)}</small></span><b>{money(i.price * (i.qty || 1))}</b><em>{i.status === "pending" ? "Waiting for customer" : (i.from === "client" && i.status === "approved" ? "Customer's part" : i.status === "approved" ? "Approved" : "Declined") + (i.by === "staff" ? " by staff" : "")}</em>
+              {!draft && editable && i.status === "pending" && i.type === "part" && i.from !== "client" && <button className="ecc-ad-btn small" disabled={busy} onClick={() => confirm("Does the customer already have " + i.name + "? Its price will be taken off the bill.") && send("card/decide", { approve: true, own: true, items: [i].map(asked) }, "Answer saved.")}>Customer has it</button>}</div>
           ))}
           <div className="ws-total"><span>Approved total</span><b>{money(itemsTotal(saved.items))}</b></div>
           {!draft && editable && waiting.length > 0 && <div className="ecc-ad-actions"><small>Customer answered by phone?</small>
-            {[true, false].map((approve) => <button key={String(approve)} className="ecc-ad-btn small" disabled={busy} onClick={() => confirm((approve ? "Approve" : "Decline") + " all open lines on behalf of the customer?") && send("card/decide", { approve, items: waiting.map(({ id, price }) => ({ id, price })) }, "Answer saved.")}>{approve ? "Approve" : "Decline"} for customer</button>)}</div>}
+            {[true, false].map((approve) => <button key={String(approve)} className="ecc-ad-btn small" disabled={busy} onClick={() => confirm((approve ? "Approve" : "Decline") + " all open lines on behalf of the customer?") && send("card/decide", { approve, items: waiting.map(asked) }, "Answer saved.")}>{approve ? "Approve" : "Decline"} for customer</button>)}</div>}
         </div>
       )}
       {draft && (
@@ -61,21 +66,14 @@ export default function JobCard({ customer, visit, card }) {
             <label>Technician<PickOrType label="Technician" options={technicians(data)} value={draft.technician} onChange={(v) => set("technician", v)} empty="Not assigned" /></label>
             <label>Expected ready<input type="datetime-local" value={draft.ready} onChange={(e) => set("ready", e.target.value)} /></label>
           </div>
-          <div className="ad-job-lines"><strong>Estimate lines for approval</strong><small>Add a line for each repair, part or new problem. The customer approves or declines each one.</small>
-            {draft.items.map((i, n) => (
-              <div className="ad-job-line" key={i.id || i.key}>
-                <input aria-label="Work or part" placeholder="Work or part" maxLength={200} required value={i.name} onChange={(e) => line(n, { name: e.target.value })} />
-                <input aria-label="Price (PKR)" placeholder="PKR" type="number" min="0" max="100000000" step="1" required value={i.price} onChange={(e) => line(n, { price: e.target.value })} />
-                <button type="button" className="ecc-ad-icon-btn" aria-label="Remove line" onClick={() => set("items", draft.items.filter((_, x) => x !== n))}><Icon name="close" /></button>
-              </div>
-            ))}
-            <div><button type="button" className="ecc-ad-btn" onClick={() => set("items", [...draft.items, { key: crypto.randomUUID(), name: "", price: "" }])}><Icon name="add" /> Add line</button></div>
+          <div className="ad-job-lines"><strong>Quotation for the customer</strong><small>Add the parts and the work. After you save, the customer approves each line, or says that they already have the part.</small>
+            <LineEditor lines={draft.items} setLines={(items) => set("items", items)} email={customer.profile.email} visitId={visit.id} services={choices(session.site || initialSite)} />
           </div>
           <div className="ecc-ad-actions"><button className="ecc-ad-btn primary" disabled={busy}>{busy ? "Saving…" : "Save job card"}</button><button type="button" className="ecc-ad-btn" onClick={() => setDraft(null)}>Cancel</button></div>
         </form>
       )}
       {error && <p className="ecc-ad-alert" role="alert">{error}</p>}
-      {done && <p role="status">{done}</p>}
+      {done && (done !== "estimate" || waiting.length > 0) && <p role="status">{done === "estimate" ? "Quotation sent. The customer can answer it in the portal." : done}</p>}
     </div>
   );
 }

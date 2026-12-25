@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { subtotal, total, paidOn } from "./billing.mjs";
+import { subtotal, clientParts, total, paidOn } from "./billing.mjs";
 import "./billing.css";
 export const pkr = (n) => "PKR " + Number(n || 0).toLocaleString("en-PK");
 export const day = (v) => (v ? new Date(v.slice(0, 10) + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
@@ -24,7 +24,7 @@ export function PaperHead({ site, workshop, title, lines }) {
   );
 }
 export default function InvoiceView({ invoice, customer, site, workshop }) {
-  const b = invoice.body, due = total(b) - paidOn(b);
+  const b = invoice.body, due = total(b) - paidOn(b), theirs = clientParts(b);
   return (
     <article className="inv">
       <PaperHead site={site} workshop={workshop} title="Invoice" lines={[invoice.id, day(b.date)]} />
@@ -33,10 +33,12 @@ export default function InvoiceView({ invoice, customer, site, workshop }) {
         <div><small>Vehicle</small><strong>{[b.car?.year, b.car?.model].filter(Boolean).join(" ") || "—"}</strong><span>{b.car?.plate}</span>{b.mileage && <span>{Number(b.mileage).toLocaleString("en-PK")} km</span>}{b.technician && <span>Technician: {b.technician}</span>}</div>
       </section>
       <table className="inv-lines"><thead><tr><th>Work and parts</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
-        <tbody>{b.lines.map((l) => <tr key={l.id}><td>{l.name}{l.type === "part" && <small> · part</small>}</td><td>{l.qty}</td><td>{Number(l.price).toLocaleString("en-PK")}</td><td>{(l.qty * l.price).toLocaleString("en-PK")}</td></tr>)}</tbody></table>
+        <tbody>{b.lines.map((l) => <tr key={l.id}><td>{l.name}{l.from === "client" ? <small style={{ display: "block" }}>Customer's own part · no warranty from us</small> : l.type === "part" && <small> · part</small>}</td><td>{l.qty}</td><td>{Number(l.price).toLocaleString("en-PK")}</td><td>{(l.qty * l.price).toLocaleString("en-PK")}</td></tr>)}</tbody></table>
       <dl className="inv-sums">
-        {b.discount > 0 && <><div><dt>Subtotal</dt><dd>{pkr(subtotal(b))}</dd></div><div><dt>Discount</dt><dd>− {pkr(b.discount)}</dd></div></>}
-        <div className="big"><dt>Total</dt><dd>{pkr(total(b))}</dd></div>
+        {(b.discount > 0 || theirs > 0) && <div><dt>Total</dt><dd>{pkr(subtotal(b))}</dd></div>}
+        {theirs > 0 && <div><dt>Customer's own parts</dt><dd>− {pkr(theirs)}</dd></div>}
+        {b.discount > 0 && <div><dt>Discount</dt><dd>− {pkr(b.discount)}</dd></div>}
+        <div className="big"><dt>Grand total</dt><dd>{pkr(total(b))}</dd></div>
         {b.payments.map((p) => <div key={p.id}><dt>Paid {day(p.date)} · {p.method}</dt><dd>{pkr(p.amount)}</dd></div>)}
         <div className="big"><dt>{due ? "Balance due" : "Paid in full"}</dt><dd>{pkr(due)}</dd></div>
       </dl>

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { rateLimit, emailValue, canManage } from "./access.mjs";
 import { clientInvoices } from "./billing.mjs";
+import { readLine, checkFree, publicLine } from "./parts.mjs";
 import { stages, plateKey, workshopNow } from "../../frontend/shared/schedule.mjs";
 
 // Stops a transaction and sends a clear message to the user.
@@ -85,7 +86,7 @@ export async function mergeGuest(q, { guest, email, scope }) {
   };
   if (!to.profile.phone) merged.profile = { ...to.profile, phone: from.profile.phone };
   await q.all("UPDATE users SET data=$1 WHERE email=$2", JSON.stringify(merged), email);
-  for (const table of ["job_cards", "invoices", "job_photos"]) await q.all("UPDATE " + table + " SET email=$1 WHERE email=$2", email, guest);
+  for (const table of ["job_cards", "invoices", "job_photos", "car_photos"]) await q.all("UPDATE " + table + " SET email=$1 WHERE email=$2", email, guest);
   await q.all("DELETE FROM vehicle_claims WHERE from_email=$1 AND to_email=$2", guest, email);
   await q.all("UPDATE vehicle_claims SET to_email=$1 WHERE to_email=$2", email, guest);
   await q.all("UPDATE vehicle_claims SET from_email=$1 WHERE from_email=$2", email, guest);
@@ -121,18 +122,23 @@ async function saveCard(q, { body, user, scope }) {
   if (!stages.includes(body.stage)) throw new Stop("Choose a valid job status.");
   if (!Array.isArray(body.items) || body.items.length > 60) throw new Stop("Check the estimate.");
   const decided = (old?.items || []).filter((i) => i.status !== "pending");
-  const pending = body.items.map((i) => {
-    const name = text(i?.name, 200);
-    if (!name || !Number.isSafeInteger(i.price) || i.price < 0 || i.price > 100000000) throw new Stop("Enter a name and a price in rupees for each estimate line.");
-    const before = (old?.items || []).find((o) => o.id === i.id && o.status === "pending");
-    return { id: before?.id || randomUUID(), name, price: i.price, status: "pending" };
-  // A line the customer has just answered is kept as answered, not asked again.
-  }).filter((i, index) => !decided.some((d) => d.id === body.items[index].id));
+  const pending = [];
+  for (const i of body.items) {
+    // A line the customer has just answered is kept as answered, not asked again.
+    if (i?.id && decided.some((d) => d.id === i.id)) continue;
+    const before = i?.id && (old?.items || []).find((o) => o.id === i.id && o.status === "pending");
+    pending.push({ id: before?.id || randomUUID(), ...(await readLine(q, i, scope)), status: "pending" });
+  }
+  for (const stockId of [...new Set(pending.map((i) => i.stockId).filter(Boolean))].sort()) {
+    const need = [...decided.filter((i) => i.status === "approved"), ...pending].filter((i) => i.stockId === stockId).reduce((n, i) => n + (i.qty || 1), 0);
+    if (!(await checkFree(q, { stockId, need, scope, email, visitId: visit.id }))) throw new Stop("A selected part is no longer in the inventory.");
+  }
   const ready = text(body.ready, 16);
   if (ready && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(ready)) throw new Stop("Check the expected ready time.");
   const mileage = text(body.mileage, 7);
   if (mileage && !/^\d+$/.test(mileage)) throw new Stop("Enter the mileage in numbers.");
-  const same = (a, b) => JSON.stringify(a.map((i) => [i.id, i.name, i.price])) === JSON.stringify(b.map((i) => [i.id, i.name, i.price]));
+  const shown = (i) => [i.id, i.name, i.price, i.qty || 1, i.from === "client"];
+  const same = (a, b) => JSON.stringify(a.map(shown)) === JSON.stringify(b.map(shown));
   const asked = pending.length > 0 && !same(pending, (old?.items || []).filter((i) => i.status === "pending"));
   const card = {
     technician: text(body.technician ?? old?.technician ?? "", 100),
@@ -159,7 +165,13 @@ async function decideItem(q, { email, scope, admin, body }) {
   for (const asked of body.items) {
     const item = card.items.find((i) => i.id === asked?.id);
     // The customer must answer the price that is on the screen.
-    if (!item || item.status !== "pending" || item.price !== asked.price) throw new Stop("The estimate has changed. Check it again before you answer.", 409);
+    if (!item || item.status !== "pending" || item.price !== asked.price || (item.qty || 1) !== (asked.qty ?? 1)) throw new Stop("The estimate has changed. Check it again before you answer.", 409);
+    if (body.own === true) {
+      if (!body.approve || item.type !== "part") throw new Stop("Only a part can be marked as the customer's own.");
+      // The part stays on the bill, but its price is taken off and our stock is free again.
+      item.from = "client";
+      for (const k of ["stockId", "cost", "shop"]) delete item[k];
+    }
     item.status = body.approve ? "approved" : "declined";
     item.by = admin ? "staff" : "customer";
     item.at = new Date().toISOString();
@@ -168,7 +180,7 @@ async function decideItem(q, { email, scope, admin, body }) {
     card.stage = card.items.some((i) => i.status === "approved") ? "Approved" : "Inspection";
   if (!admin) card.answered = new Date().toISOString();
   await q.all("UPDATE job_cards SET body=$1,updated=now() WHERE email=$2 AND visit_id=$3", JSON.stringify(card), email, visit.id);
-  if (admin) await notify(q, email, "Estimate updated by the workshop", (body.approve ? "Approved" : "Declined") + " on your behalf: " + visit.service);
+  if (admin) await notify(q, email, "Estimate updated by the workshop", (body.own ? "Your own part" : body.approve ? "Approved" : "Declined") + " on your behalf: " + visit.service);
   return card;
 }
 
@@ -188,7 +200,7 @@ export async function handleWorkshop({ db, req, res, fail, path, post, admin, bo
       ]);
       // The previous owner sees only the plate and model, not the claimant's entries.
       return res.json({
-        cards: cards.map(({ visit_id, body: { staffRevision, staffName, ...card } }) => ({ visit_id, ...card, photos: photos.filter((p) => p.visit_id === visit_id).map((p) => p.id) })),
+        cards: cards.map(({ visit_id, body: { staffRevision, staffName, ...card } }) => ({ visit_id, ...card, items: card.items.map(publicLine), photos: photos.filter((p) => p.visit_id === visit_id).map((p) => p.id) })),
         invoices,
         claims: claims.map((c) => ({ id: c.id, plate: c.car.plate, model: c.car.model, status: c.status, mine: c.mine, guest: c.guest, name: c.name || undefined, carId: c.car_id, history: c.mine ? c.history : [] })),
       });

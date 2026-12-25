@@ -125,7 +125,7 @@
   z-index: -1;
 }
 .g-car:before {
-  background: url(/images/exotic/pakistan.webp) 76% center/cover no-repeat;
+  background: var(--hero, url(/images/exotic/pakistan.webp)) 76% center/cover no-repeat;
 }
 .g-car:after {
   background:
@@ -406,8 +406,9 @@
     gap: 10px;
   }
   .g-car:before {
-    background-size: auto 170px;
-    background-position: 78% bottom;
+    top: auto;
+    height: 190px;
+    background-position: 70% center;
   }
   .g-car:after {
     background: linear-gradient(

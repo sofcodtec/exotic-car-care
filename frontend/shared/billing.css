@@ -28,10 +28,6 @@
 .ws-photos figure{position:relative;margin:0}
 .ws-photos img{width:92px;height:92px;object-fit:cover;border-radius:8px;display:block}
 .ws-photos figure button{position:absolute;top:4px;right:4px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#000b;color:#fff}
-.bill-lines{display:grid;gap:8px}
-.bill-line{display:grid;grid-template-columns:110px minmax(0,1fr) 72px 110px 100px 36px;gap:8px;align-items:center}
-.bill-line>*{width:100%}
-.bill-line b{text-align:right;font-variant-numeric:tabular-nums}
 .bill-sums{display:grid;gap:6px;margin-left:auto;width:min(320px,100%);font-size:14px}
 .bill-sums>div{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .bill-sums .big{font-weight:800;font-size:16px;border-top:1px solid var(--ad-line);padding-top:8px}
@@ -69,4 +65,5 @@
 .chart-key{display:flex;gap:18px;padding:14px 18px 0;font-size:12px}
 .chart-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media(max-width:760px){.bill-line{grid-template-columns:minmax(0,1fr) 64px 100px 36px;padding-bottom:10px;border-bottom:1px solid var(--ad-line)}.bill-line>:nth-child(2){grid-column:1/-1;grid-row:1}.bill-line b{display:none}.inv{padding:14px}.inv-title{text-align:left}.ecc-ad-form{grid-template-columns:1fr!important}}
+@media(max-width:760px){.inv{padding:14px}.inv-title{text-align:left}.ecc-ad-form{grid-template-columns:1fr!important}}
+.inv-lines :is(th,td){background:none!important}

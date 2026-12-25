@@ -6,7 +6,7 @@ import { validSite, upload, serve, mediaPattern } from "./media.mjs";
 import { handleChat, chatUnread, chatLatest } from "./chat.mjs";
 import { handleWorkshop, adminWorkshop, checkPlates, pendingItems, cardExists, Stop } from "./workshop.mjs";
 import { handleBilling, adminInvoices } from "./billing.mjs";
-import { validSlot } from "../../frontend/shared/schedule.mjs";
+import { validSlot, readPin } from "../../frontend/shared/schedule.mjs";
 import { digest, handleAccess, rateLimit } from "./access.mjs";
 export function createApp(db) {
   const app = express(),
@@ -237,6 +237,9 @@ export function createApp(db) {
         )
       )
         return fail("Invalid profile, vehicle or booking.");
+      if (visits.some((v) => v.pin !== undefined && !readPin(v.pin))) return fail("Mark the place on the map again.");
+      for (const c of cars) if (c.photo && c.photo !== prev.cars.find((o) => o.id === c.id)?.photo &&
+        !(await one("SELECT 1 FROM car_photos WHERE id::text=$1 AND email=$2", c.photo, user.email))) return fail("Upload the vehicle photo again.");
       // A vehicle moved to a new owner stays only as a record of past work.
       if (!prev.cars.filter((c) => c.transferred).every((c) => cars.some((n) => isDeepStrictEqual(n, c))) ||
         cars.some((c) => c.transferred && !prev.cars.some((o) => isDeepStrictEqual(o, c))) ||

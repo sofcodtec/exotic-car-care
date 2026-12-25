@@ -1,7 +1,9 @@
 // Money rules shared by the screens and the API. All amounts are whole rupees.
 export const methods = ["Cash", "Bank transfer", "JazzCash", "Easypaisa", "Card"];
 export const subtotal = (b) => b.lines.reduce((n, l) => n + l.qty * l.price, 0);
-export const total = (b) => subtotal(b) - (b.discount || 0);
+// Parts that the customer brought are listed with their price and taken off again.
+export const clientParts = (b) => b.lines.reduce((n, l) => n + (l.from === "client" ? l.qty * l.price : 0), 0);
+export const total = (b) => subtotal(b) - clientParts(b) - (b.discount || 0);
 export const paidOn = (b) => (b.payments || []).reduce((n, p) => n + p.amount, 0);
 export const partsCost = (b) => b.lines.reduce((n, l) => n + (l.cost || 0) * l.qty, 0);
 export const phoneKey = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);

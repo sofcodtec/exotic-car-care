@@ -142,7 +142,7 @@ export const initialSite = {
   whatsapp: "",
   email: "info@autoflow.pk",
   address: "Phase 2, Karachi, Pakistan",
-  hours: "Mon – Sat · 9 AM – 7 PM · Sunday closed",
+  hours: "Open 24 hours · 7 days a week",
   announcement: "",
   plans,
   work: samples,

@@ -39,7 +39,7 @@ test("job cards, estimate approval, booking times and vehicle ownership", async 
     assert.equal(validSlot("2030-02-31", "10:00"), false);
     let data = await mine(ali);
     const today = workshopNow().slice(0, 10);
-    for (const over of [{ date: "2020-01-01" }, { time: "03:00" }, { date: today, time: "00:00" }, { service: " " }])
+    for (const over of [{ date: "2020-01-01" }, { time: "25:00" }, { date: today, time: "00:00" }, { service: " " }])
       assert.equal((await call("portal", { ...data, cars: [car("c1", "ABC-123")], visits: [visit("v1", over)] }, ali)).status, 400);
     const saved = await call("portal", { ...data, cars: [car("c1", "ABC-123")], visits: [visit("v1")] }, ali);
     assert.equal(saved.status, 200, JSON.stringify(saved.data));

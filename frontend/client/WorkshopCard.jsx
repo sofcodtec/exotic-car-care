@@ -11,11 +11,12 @@ export default function WorkshopCard({ card, visit, onChange }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const pending = card.items.filter((i) => i.status === "pending"), open = visit.status === "Confirmed";
   const step = stages.indexOf(card.stage), approved = itemsTotal(card.items);
-  async function decide(items, approve) {
+  async function decide(items, approve, own) {
+    if (own && !confirm("Do you already have this part? Bring it with you. We take its price off your bill, and we cannot give a warranty on it.")) return;
     if (!approve && !confirm("Decline this work? The workshop will not do it.")) return;
     setBusy(true);
     setError("");
-    try { await api("card/decide", { visitId: visit.id, approve, items: items.map(({ id, price }) => ({ id, price })) }); }
+    try { await api("card/decide", { visitId: visit.id, approve, own, items: items.map(({ id, price, qty }) => ({ id, price, qty: qty || 1 })) }); }
     catch (err) { setError(err.message); }
     finally { await onChange(); setBusy(false); }
   }
@@ -34,19 +35,21 @@ export default function WorkshopCard({ card, visit, onChange }) {
       {card.photos?.length > 0 && <div><strong>Photos at check-in</strong><div className="ws-photos">{card.photos.map((id, i) => <a key={id} href={"/api/photo/" + id} target="_blank" rel="noreferrer"><img loading="lazy" src={"/api/photo/" + id} alt={"Your vehicle, photo " + (i + 1)} /></a>)}</div></div>}
       {card.items.length > 0 && (
         <div className="ws-items">
-          <strong>Estimate</strong>
+          <strong>Quotation</strong>
+          {pending.some((i) => i.type === "part" && i.from !== "client") && open && <p className="ws-tip">Do you already have a part from this list? Choose “I have this part” and you do not pay for it.</p>}
           {card.items.map((i) => (
             <div key={i.id} className={"ws-item " + i.status}>
-              <span>{i.name}</span><b>{pkr(i.price)}</b>
+              <span>{i.name}{i.qty > 1 && " × " + i.qty}{i.type === "part" && <small className="ln-tag">{i.from === "client" ? "Your own part" : "Part"}{i.qty > 1 && " · " + pkr(i.price) + " each"}</small>}</span><b className={i.from === "client" ? "ws-off" : ""}>{pkr(i.price * (i.qty || 1))}</b>
               {i.status === "pending" && open ? (
                 <div className="ws-answer">
                   <button type="button" className="ws-yes" disabled={busy} onClick={() => decide([i], true)}>Approve</button>
+                  {i.type === "part" && i.from !== "client" && <button type="button" disabled={busy} onClick={() => decide([i], true, true)}>I have this part</button>}
                   <button type="button" disabled={busy} onClick={() => decide([i], false)}>Decline</button>
                 </div>
-              ) : <em>{i.status === "approved" ? "Approved" : i.status === "declined" ? "Declined" : "Not answered"}</em>}
+              ) : <em>{i.status === "approved" ? (i.from === "client" ? "You bring it" : "Approved") : i.status === "declined" ? "Declined" : "Not answered"}</em>}
             </div>
           ))}
-          <div className="ws-total"><span>Approved total</span><b>{pkr(approved)}</b></div>
+          <div className="ws-total"><span>You pay (approved)</span><b>{pkr(approved)}</b></div>
           {pending.length > 1 && open && <button type="button" className="cl-btn" disabled={busy} onClick={() => decide(pending, true)}>Approve all · {pkr(itemsTotal(pending, "pending"))}</button>}
         </div>
       )}

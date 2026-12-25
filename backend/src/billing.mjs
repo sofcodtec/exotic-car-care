@@ -1,6 +1,7 @@
 import { randomUUID, randomBytes } from "node:crypto";
 import { emailValue, validEmail, canManage } from "./access.mjs";
 import { Stop, notify, lockPlates, holdersSql, mergeGuest } from "./workshop.mjs";
+import { readLine, checkFree, publicLine } from "./parts.mjs";
 import { plateKey, workshopNow, joinServices, customOnly } from "../../frontend/shared/schedule.mjs";
 import { methods, total, paidOn, phoneKey } from "../../frontend/shared/billing.mjs";
 
@@ -19,6 +20,11 @@ const uuid = (v) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : nu
 
 const customer = async (q, email, scope) =>
   (await q.one("SELECT data FROM users WHERE email=$1 AND NOT admin AND store_id=$2 FOR UPDATE", email, scope))?.data;
+const jpeg = (image) => {
+  const bytes = Buffer.from(typeof image === "string" ? image : "", "base64");
+  if (bytes.length < 100 || bytes.length > 190000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new Stop("This photo could not be read. Try another one.");
+  return bytes;
+};
 // Keeps the short copy in the customer's account equal to the invoice.
 function copyToHistory(data, id, visit, body) {
   const entry = { id, booking: visit.id, car: visit.car, date: body.date, service: visit.service, amount: total(body), paid: paidOn(body), note: body.note };
@@ -46,23 +52,19 @@ async function saveInvoice(q, { body, user, scope }) {
   const before = old?.body.lines || [], change = new Map();
   const count = (id, n) => change.set(id, (change.get(id) || 0) + n);
   for (const l of before) if (l.stockId) count(l.stockId, -l.qty);
-  const lines = body.lines.map((l) => {
-    const type = ["service", "part", "custom"].includes(l?.type) ? l.type : "custom";
-    const stockId = type === "part" ? uuid(l.stockId) : null;
-    const name = text(l?.name, 200, "invoice");
-    if (!name) throw new Stop("Enter a name for each invoice line.");
-    if (!Number.isSafeInteger(l.qty) || l.qty < 1 || l.qty > 10000) throw new Stop("Enter a quantity of 1 or more.");
-    if (stockId) count(stockId, l.qty);
-    return { id: uuid(l.id) || randomUUID(), type, name, qty: l.qty, price: rupees(l.price, "each price"), ...(stockId ? { stockId } : {}) };
-  });
+  const lines = [];
+  for (const l of body.lines) {
+    const line = { id: uuid(l?.id) || randomUUID(), ...(await readLine(q, l, scope)) };
+    if (line.stockId) count(line.stockId, line.qty);
+    lines.push(line);
+  }
   const costs = new Map(before.filter((l) => l.stockId).map((l) => [l.stockId, l.cost || 0]));
   for (const [stockId, used] of [...change].sort(([a], [b]) => a.localeCompare(b))) {
-    const item = await q.one("SELECT body FROM records WHERE kind='inventory' AND id=$1 AND store_id=$2 FOR UPDATE", stockId, scope);
+    const item = await checkFree(q, { stockId, need: used, scope, email, visitId: visit.id });
     if (!item) { if (used > 0) throw new Stop("A selected part is no longer in the inventory."); continue; }
     if (!costs.has(stockId)) costs.set(stockId, Math.round(Number(item.body["Cost price (PKR)"]) || 0));
     if (!used) continue;
     const left = (Number(item.body.Quantity) || 0) - used;
-    if (left < 0) throw new Stop("Only " + (Number(item.body.Quantity) || 0) + " of " + item.body.name + " left in stock.");
     await q.all("UPDATE records SET body=$1,revision=revision+1,updated=now() WHERE kind='inventory' AND id=$2", JSON.stringify({ ...item.body, Quantity: String(left) }), stockId);
   }
   for (const l of lines) if (l.stockId) l.cost = costs.get(l.stockId) || 0;
@@ -164,18 +166,18 @@ export const adminInvoices = (db, scope) => db.all("SELECT id,email,visit_id,bod
 export async function clientInvoices(db, email) {
   const rows = await db.all("SELECT id,visit_id,body,revision FROM invoices WHERE email=$1 ORDER BY created DESC", email);
   // Purchase cost and staff names stay inside the workshop.
-  return rows.map(({ body: { by, ...body }, ...row }) => ({ ...row, body: { ...body, lines: body.lines.map(({ cost, stockId, ...l }) => l), payments: body.payments.map(({ by: _, ...p }) => p) } }));
+  return rows.map(({ body: { by, ...body }, ...row }) => ({ ...row, body: { ...body, lines: body.lines.map(publicLine), payments: body.payments.map(({ by: _, ...p }) => p) } }));
 }
 
 export async function handleBilling({ db, res, fail, path, post, admin, body, user, scope }) {
   const photo = !post && path.match(/^\/photo\/([0-9a-f-]{36})$/)?.[1];
   const staff = ["/invoices/save", "/invoices/pay", "/invoices/unpay", "/jobs/create", "/photos/add", "/photos/remove", "/customers/link"];
   const owner = ["/salary/rate", "/salary/entry", "/salary/remove"];
-  const known = photo || (!post && admin && path === "/money") || (post && (admin ? [...staff, ...owner].includes(path) : path === "/invoices/approve"));
+  const known = photo || (!post && admin && path === "/money") || (post && (admin ? [...staff, ...owner].includes(path) : ["/invoices/approve", "/car-photo"].includes(path)));
   if (!known) return false;
   try {
     if (photo) {
-      const row = await db.one(`SELECT p.bytes FROM job_photos p JOIN users u USING(email) WHERE p.id=$1 AND ${admin ? "u.store_id" : "p.email"}=$2`, photo, admin ? scope : user.email);
+      const row = await db.one(`SELECT p.bytes FROM (SELECT id,email,bytes FROM job_photos WHERE id=$1 UNION ALL SELECT id,email,bytes FROM car_photos WHERE id=$1) p JOIN users u USING(email) WHERE p.id=$1 AND ${admin ? "u.store_id" : "p.email"}=$2`, photo, admin ? scope : user.email);
       if (!row) return fail("Photo not found.", 404);
       res.set({ "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=86400" });
       return res.end(row.bytes);
@@ -184,6 +186,17 @@ export async function handleBilling({ db, res, fail, path, post, admin, body, us
       const row = await db.one(`UPDATE invoices SET body=body||jsonb_build_object('approved',$1::text) WHERE id=$2 AND email=$3 AND revision=$4 RETURNING id`,
         new Date().toISOString(), String(body.id), user.email, Number.isSafeInteger(body.revision) ? body.revision : 0);
       return row ? res.json({ ok: true }) : fail("The invoice has changed. Check it again before you approve.", 409);
+    }
+    if (path === "/car-photo") {
+      const bytes = jpeg(body.image), id = randomUUID();
+      await db.tx(async (q) => {
+        const { data } = await q.one("SELECT data FROM users WHERE email=$1 FOR UPDATE", user.email);
+        // Photos that were replaced, or uploaded without saving the vehicle, are cleared after a day.
+        await q.all("DELETE FROM car_photos WHERE email=$1 AND created<now()-interval '1 day' AND id::text<>ALL($2::text[])", user.email, data.cars.map((c) => c.photo).filter(Boolean));
+        if (Number((await q.one("SELECT count(*) AS n FROM car_photos WHERE email=$1", user.email)).n) >= 40) throw new Stop("Too many photos today. Try again tomorrow.");
+        await q.all("INSERT INTO car_photos(id,email,bytes) VALUES($1,$2,$3)", id, user.email, bytes);
+      });
+      return res.json({ id });
     }
     if (path === "/invoices/save") return res.json(await db.tx((q) => saveInvoice(q, { body, user, scope })));
     if (path === "/invoices/pay" || path === "/invoices/unpay")
@@ -195,9 +208,7 @@ export async function handleBilling({ db, res, fail, path, post, admin, body, us
       return res.json({ ok: true });
     }
     if (path === "/photos/add") {
-      const bytes = Buffer.from(typeof body.image === "string" ? body.image : "", "base64");
-      if (bytes.length < 100 || bytes.length > 190000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new Stop("This photo could not be read. Try another one.");
-      const id = randomUUID();
+      const bytes = jpeg(body.image), id = randomUUID();
       await db.tx(async (q) => {
         const email = emailValue(body.email), data = await customer(q, email, scope);
         if (!data?.visits.some((v) => v.id === body.visitId && v.status === "Confirmed")) throw new Stop("Booking not found in this workshop.", 404);

@@ -2,20 +2,7 @@ import React, { useState } from "react";
 import { api } from "../shared/api";
 import { useAdminData } from "./AdminData";
 import { Icon } from "./AdminShell";
-// Reduces a phone photo to about 150 KB before upload.
-async function shrink(file) {
-  const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const canvas = document.createElement("canvas");
-  for (const [size, quality] of [[1280, 0.7], [1100, 0.6], [900, 0.5], [700, 0.45]]) {
-    const scale = Math.min(1, size / Math.max(picture.width, picture.height));
-    canvas.width = Math.round(picture.width * scale);
-    canvas.height = Math.round(picture.height * scale);
-    canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const data = canvas.toDataURL("image/jpeg", quality).split(",")[1];
-    if (data.length < 235000) return data;
-  }
-  throw Error("This photo is too large.");
-}
+import { shrink } from "../shared/shrink";
 export default function JobPhotos({ customer, visit }) {
   const { data, update } = useAdminData();
   const [busy, setBusy] = useState(false), [error, setError] = useState("");

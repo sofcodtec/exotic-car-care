@@ -7,6 +7,7 @@ import InvoiceView, { Printable } from "../shared/Invoice";
 import { Claims, NextService } from "./WorkshopCard";
 import { workshopNow } from "../shared/schedule.mjs";
 import Icon from "../shared/Icon";
+import { shrink } from "../shared/shrink";
 import Alerts, { AlertSettings } from "../shared/Alerts";
 import BookingForm from "./BookingForm";
 import { Garage, Bookings, History, Payments, Profile } from "./Pages";
@@ -15,7 +16,7 @@ import ClientNotifications from "./ClientNotifications";
 
 const tabs = [
   "Overview",
-  "My vehicles",
+  "My garage",
   "Bookings",
   "Service history",
   "Payments",
@@ -73,6 +74,26 @@ function Field({ label, name, values = {}, options, ...props }) {
     </label>
   );
 }
+// The photo is kept here until the vehicle is saved.
+function CarPhoto({ item, value, onChange, onError }) {
+  const shown = value === undefined ? item.photo && "/api/photo/" + item.photo : value?.url;
+  async function choose(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try { const data = await shrink(file); onChange({ data, url: "data:image/jpeg;base64," + data }); }
+    catch (err) { onError(err.message); }
+  }
+  return (
+    <div className="car-pic">
+      <label className={"frame " + (shown ? "has" : "")}>
+        {shown ? <img src={shown} alt="Your vehicle" /> : <span><Icon name="add_a_photo" />Add a photo of your car<small>Optional. JPG or PNG from your phone</small></span>}
+        <input type="file" accept="image/*" aria-label={shown ? "Change the vehicle photo" : "Add a vehicle photo"} onChange={choose} />
+      </label>
+      {shown && <div><small>Tap the photo to change it.</small><button type="button" onClick={() => onChange(null)}>Remove photo</button></div>}
+    </div>
+  );
+}
 import Overview from "./Overview";
 export default function Client({
   route,
@@ -88,6 +109,8 @@ export default function Client({
     [message, notify] = useState(""),
     [formError, setFormError] = useState(""),
     [taken, setTaken] = useState(null),
+    [pic, setPic] = useState(undefined),
+    [saving, setSaving] = useState(false),
     [workshop, setWorkshop] = useState({ cards: [], claims: [], invoices: [] });
   const { profile, visits, history } = data;
   // Transferred vehicles stay in the data for old invoices only.
@@ -121,6 +144,7 @@ export default function Client({
   const next = ordered.find(active);
   const due = history.reduce((sum, r) => sum + r.amount - r.paid, 0);
   const item = modal?.item || {};
+  useEffect(() => setPic(undefined), [modal]);
   useEffect(() => {
     setFilter(wantedFilter.current);
     wantedFilter.current = "";
@@ -201,14 +225,26 @@ export default function Client({
         plate: fields.plate.toUpperCase(),
         id: item.id || crypto.randomUUID(),
       };
-      return save(
-        {
-          cars: item.id
-            ? cars.map((c) => (c.id === item.id ? record : c))
-            : [record, ...cars],
-        },
-        "Vehicle saved",
-      );
+      if (pic === undefined && item.photo) record.photo = item.photo;
+      setSaving(true);
+      try {
+        if (pic) {
+          record.photo = pic.id || (await api("car-photo", { image: pic.data })).id;
+          setPic({ ...pic, id: record.photo });
+        }
+        return await save(
+          {
+            cars: item.id
+              ? cars.map((c) => (c.id === item.id ? record : c))
+              : [record, ...cars],
+          },
+          "Vehicle saved",
+        );
+      } catch (err) {
+        setFormError(err.message);
+      } finally {
+        setSaving(false);
+      }
     }
   }
   async function saveBooking(fields) {
@@ -221,12 +257,13 @@ export default function Client({
     try { authenticate({ ...session, data: await api("vehicles/remove", { id: c.id }) }); notify("Vehicle deleted"); }
     catch (err) { alert(err.message); }
   }
-  const add = (
+  const addButton = (label) => (
     <button className="cl-btn" onClick={() => { setTaken(null); setFormError(""); open({ type: "vehicle" }); }}>
       <Icon name="add" />
-      Add vehicle
+      {label}
     </button>
   );
+  const add = addButton("Add vehicle");
   const bookBtn = (
     <button className="cl-btn" onClick={() => book()}>
       <Icon name="calendar_month" />
@@ -346,7 +383,7 @@ export default function Client({
             history={history}
             due={due}
             site={session.site || initialSite}
-            add={add}
+            add={addButton("Add new vehicle")}
             book={book}
             record={record}
             date={date}
@@ -441,6 +478,7 @@ export default function Client({
             >
               {modal.type === "vehicle" ? (
                 <>
+                  <CarPhoto item={item} value={pic} onChange={(p) => { setPic(p); setFormError(""); }} onError={setFormError} />
                   <Field
                     name="model"
                     label="Make and model"
@@ -519,8 +557,8 @@ export default function Client({
                 </div>
               )}
               {formError && <p className="ws-error" role="alert">{formError}</p>}
-              <button className="cl-btn">
-                {modal.type === "vehicle" && !item.id ? "Add vehicle" : "Save changes"}
+              <button className="cl-btn" disabled={saving}>
+                {saving ? "Saving…" : modal.type === "vehicle" && !item.id ? "Add vehicle" : "Save changes"}
               </button>
             </form>
           )}

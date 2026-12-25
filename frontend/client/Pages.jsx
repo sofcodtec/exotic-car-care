@@ -17,8 +17,8 @@ export function Garage({ cars, history, visits, active, invoices, book, edit, re
         const next = invoices.filter((i) => i.body.car?.plate === c.plate).sort((a, b) => b.body.date.localeCompare(a.body.date))[0]?.body;
         return (
           <article className="pt-car" key={c.id}>
-            <div className={"pt-photo " + (carPhoto(c.model) ? "" : "none")}>
-              {carPhoto(c.model) ? <img src={carPhoto(c.model)} alt="" loading="lazy" /> : <Icon name="directions_car" />}
+            <div className={"pt-photo " + (carPhoto(c) ? "" : "none")}>
+              {carPhoto(c) ? <img src={carPhoto(c)} alt="" loading="lazy" /> : <Icon name="directions_car" />}
               <span className="pt-plate">{c.plate}</span>{booked && <a className="pt-now" href="#client/bookings">{booked.status === "Confirmed" ? "Booked" : "Requested"} · {day(booked.date)}</a>}
             </div>
             <div className="pt-body">

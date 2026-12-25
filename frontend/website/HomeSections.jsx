@@ -33,7 +33,7 @@ export function Dropdown({ account, logout, active, onOpen }) {
   const entries = account
     ? [
         ["client", "space_dashboard", "Overview"],
-        ["client/vehicles", "directions_car", "My vehicles"],
+        ["client/vehicles", "directions_car", "My garage"],
         ["client/bookings", "calendar_month", "Bookings"],
         ["client/history", "history", "Service history"],
         ["client/payments", "account_balance_wallet", "Payments"],
