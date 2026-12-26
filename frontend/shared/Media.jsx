@@ -17,6 +17,6 @@ export function Media({ entry }) {
       aria-label={entry.title}
     />
   ) : (
-    <img src={entry.url === "/images/services/mechanical.webp" ? "/images/exotic/engine-m.webp" : entry.url} loading="lazy" alt={entry.title} />
+    <img src={entry.url} loading="lazy" alt={entry.title} />
   );
 }

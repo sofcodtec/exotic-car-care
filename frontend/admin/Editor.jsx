@@ -1,11 +1,11 @@
-import { isSample } from "../shared/samples.mjs";
+import { currentWork } from "../shared/samples.mjs";
 import React, { useState } from "react";
 import { initialSite } from "../shared/catalog";
 import { api, request } from "../shared/api";
 import { Media } from "../shared/Media";
 import { serviceDetail, serviceSlug, serviceLink } from "../shared/serviceDetails.mjs";
 export default function Editor({ session, authenticate, portfolio }) {
-  const [site, set] = useState(() => {const data=session.site || initialSite; return {...data, services:data.services.map(s=>({...s, slug:serviceSlug(s)}))};}),
+  const [site, set] = useState(() => {const data=session.site || initialSite; return {...data, work:currentWork(data.work), services:data.services.map(s=>({...s, slug:serviceSlug(s)}))};}),
     [busy, wait] = useState(false),
     [status, tell] = useState("");
   function update(k, v) {
@@ -152,7 +152,6 @@ export default function Editor({ session, authenticate, portfolio }) {
             {site.work.map((w, i) => (
               <article key={w.url || "draft" + i}>
                 <div>
-                  {isSample(w.url) && <strong>Sample project</strong>}
                   {w.url && (
                     <Media
                       entry={{

@@ -37,7 +37,7 @@ export default function ServiceDetail({service, site, book, serviceError}) {
         {d.detailDescription && <p className="sd-description">{d.detailDescription}</p>}
         {included.length > 0 && <><h3>What's included</h3><ul className="sd-included">{included.map((item,i)=><li key={i}><Icon name="check_circle"/>{item}</li>)}</ul></>}
       </div>
-      <div className="sd-overview-photo"><img key={d.detailImage} src={d.detailImage} alt={service.name+" service"} loading="lazy" onError={e=>{if(!e.currentTarget.src.endsWith("/images/exotic/workshop.webp")) e.currentTarget.src="/images/exotic/workshop.webp"}}/></div>
+      <div className="sd-overview-photo"><img key={d.detailImage} src={d.detailImage} alt={service.name+" service"} loading="lazy" onError={e=>{if(!e.currentTarget.src.endsWith("/images/workshop/home.webp")) e.currentTarget.src="/images/workshop/home.webp"}}/></div>
     </section>
     {steps.length>0&&<section className="sd-process"><div className="af-wrap">
       <span className="sd-section-label">How it works</span><h2>From booking to <em>completion</em></h2>

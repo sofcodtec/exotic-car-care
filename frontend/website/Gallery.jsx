@@ -1,4 +1,3 @@
-import { isSample } from "../shared/samples.mjs";
 import React, { useState } from "react";
 import { Media } from "../shared/Media";
 export default function Gallery({ work, home, serviceError }) {
@@ -38,7 +37,6 @@ export default function Gallery({ work, home, serviceError }) {
         {items.map((w, i) => (
           <article key={w.url + i}>
             <Media entry={w} />
-            {isSample(w.url) && <span className="sample-tag">Sample</span>}
             <div>
               <sup>{w.category}</sup>
               <h3>{w.title}</h3>

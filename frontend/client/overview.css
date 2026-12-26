@@ -125,7 +125,7 @@
   z-index: -1;
 }
 .g-car:before {
-  background: var(--hero, url(/images/exotic/pakistan.webp)) 76% center/cover no-repeat;
+  background: var(--hero, url(/images/workshop/bay.webp)) 76% center/cover no-repeat;
 }
 .g-car:after {
   background:

@@ -317,7 +317,7 @@
   border-radius: 24px;
   background:
     linear-gradient(110deg, var(--surface) 0 45%, transparent 55%),
-    url(/images/exotic/civic.webp) right center/55% auto no-repeat;
+    url(/images/workshop/home.webp) right center/55% auto no-repeat;
 }
 .af-reviews {
   grid-template-columns: 1fr 1.3fr auto;
@@ -333,8 +333,8 @@
 }
 .af-cta {
   background:
-    linear-gradient(90deg, #111d, transparent),
-    url(/images/home/cta-interior.webp) center/cover;
+    linear-gradient(90deg, #0d0d0ef5 30%, #0d0d0eb8),
+    url(/images/workshop/interior.webp) center/cover;
   color: white;
   border-radius: 0;
   padding: 2vw 0;
@@ -567,10 +567,10 @@
     padding-block: 28px;
   }
   .af-banner {
-    background: var(--surface) url(/images/exotic/civic-m.webp) bottom
+    background: var(--surface) url(/images/workshop/home-m.webp) bottom
       right/100% auto no-repeat;
     /* Photo height plus a gap, so the button never touches the photo. */
-    padding-bottom: calc(62vw + 26px);
+    padding-bottom: calc(68vw + 26px);
   }
   .af-reviews > div:nth-child(2) {
     padding: 10px;

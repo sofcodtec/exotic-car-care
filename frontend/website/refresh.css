@@ -375,3 +375,8 @@
  .af .af-cards button:hover,.af .ecc-gallery article:hover,.af .vehicle-tabs button:hover,.af .af-plans article:hover { translate:0 -4px;box-shadow:0 10px 24px #17120b1c; }
  }
 }
+
+/* Real workshop photos are close to square; every tab keeps the same size. */
+.af .local-cars > img { width:100%; aspect-ratio:6/5; object-fit:cover; object-position:center; }
+.af .af-plans .branded-photo { aspect-ratio:2.4/1; }
+.af .af-cards.wide img { height:auto; aspect-ratio:1.5 !important; }

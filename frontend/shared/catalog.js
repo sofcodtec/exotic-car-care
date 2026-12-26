@@ -60,14 +60,6 @@ const list = [
   "Electrical Diagnostics",
   "Engine Services",
 ];
-export const pics = [
-  "mechanical",
-  "maintenance",
-  "detailing",
-  "tyres-wheels",
-  "ac-repair",
-  "denting-painting",
-];
 const details = [
   "Expert diagnostics and repairs for major and minor issues.",
   "Oil changes, filters and scheduled servicing.",

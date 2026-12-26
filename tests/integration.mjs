@@ -290,9 +290,9 @@ try {
   await serviceRow.locator(":scope > summary").click();
   await serviceRow.getByLabel("Hero tagline").fill("Precision workshop care");
   await serviceRow.getByLabel("Full service description").fill("Detailed mechanical inspection and repair.");
-  await serviceRow.getByLabel("Hero background image").setInputFiles("public/images/services/mechanical.webp");
+  await serviceRow.getByLabel("Hero background image").setInputFiles("public/images/workshop/mechanic.webp");
   await serviceRow.locator("img[src^='/api/admin/media/']").waitFor();
-  await serviceRow.getByLabel("Detail section image").setInputFiles("public/images/services/maintenance.webp");
+  await serviceRow.getByLabel("Detail section image").setInputFiles("public/images/workshop/engine.webp");
   await serviceRow.locator("img[src^='/api/admin/media/']").nth(1).waitFor();
   await serviceRow.getByLabel("Estimated duration (optional)").fill("By appointment");
   await serviceRow.getByLabel("Price or quote text (optional)").fill("Request an estimate");

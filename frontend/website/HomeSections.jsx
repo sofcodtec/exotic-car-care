@@ -98,20 +98,10 @@ export function Dropdown({ account, logout, active, onOpen }) {
 export function Vehicles({ book }) {
   const [index, set] = useState(0);
   const cards = [
-    [
-      "Toyota Land Cruiser Prado",
-      "prado",
-      "From suspension checks to engine diagnostics, plan your next service before a long drive.",
-    ],
-    [
-      "Toyota Hilux Vigo",
-      "vigo",
-      "Give your pickup a thorough check of the brakes, steering and tyres after a heavy work week.",
-    ],
-    [vehicleModels[2], "fortuner", "Check the brakes, suspension and cooling system before your next family road trip."],
-    [vehicleModels[3], "civic", "Keep your Civic comfortable in city traffic with AC checks, wheel alignment and oil changes."],
-    [vehicleModels[4], "corolla", "Plan routine oil and filter changes, brake inspections and tyre rotation for daily driving."],
-    [vehicleModels[5], "swift", "Keep your Swift ready for the city with a battery test, fluid checks and tyre care."],
+    ["Toyota Corolla", "corolla", "Plan routine oil and filter changes, brake inspections and tyre rotation for daily driving."],
+    ["Honda City", "city", "Keep your City comfortable in traffic with AC checks, wheel alignment and oil changes."],
+    ["Suzuki Alto", "alto-side", "Keep your Alto ready for the city with a battery test, fluid checks and tyre care."],
+    ["Toyota Vitz", "wheels", "Check the brakes, suspension and cooling system before your next long drive."],
   ];
   const [model, image, copy] = cards[index];
   const section = useRef(null);
@@ -141,14 +131,14 @@ export function Vehicles({ book }) {
               aria-pressed={i === index}
               onClick={() => set(i)}
             >
-              {i === 1 ? "Hilux Vigo" : name.split(" ").at(-1)}
+              {name.split(" ").at(-1)}
             </button>
           ))}
         </div>
         <h3 key={model} aria-live="polite">{model}</h3>
         <p>{copy}</p>
         <p className="also">
-          We also service the {vehicleModels.slice(6, 9).join(", ")} and more.
+          We also service the {vehicleModels.slice(0, 4).join(", ")} and more.
         </p>
         <button className="af-btn" onClick={() => book()}>
           Book a service <Icon name="north_east" />

@@ -80,10 +80,10 @@ const heroes = {
     282,
   ],
 };
-import { photo } from "../shared/photo";
+import { photo, serviceCard } from "../shared/photo";
+import { currentWork } from "../shared/samples.mjs";
 import {
   defaultWhatsapp,
-  pics,
   icons,
   initialSite,
   choices as serviceNames,
@@ -96,23 +96,6 @@ function I({ n }) {
     <span aria-hidden="true" className="material-symbols-outlined">
       {n}
     </span>
-  );
-}
-function Photo({ box, alt = "" }) {
-  const [file, x, y, w, h] = box;
-  return (
-    <div
-      className="af-photo"
-      role={alt ? "img" : undefined}
-      aria-label={alt || undefined}
-      style={{
-        aspectRatio: w + "/" + h,
-        backgroundImage: "url(/photos/" + file + ".webp)",
-        backgroundSize: 102400 / w + "% " + 153600 / h + "%",
-        backgroundPosition:
-          (100 * x) / (1024 - w) + "% " + (100 * y) / (1536 - h) + "%",
-      }}
-    />
   );
 }
 function BrandedPhoto({ name, alt }) {
@@ -292,7 +275,7 @@ function Contact({ site, choices, serviceError, session }) {
         </div>
       </section>
       <section className="af-wrap af-split">
-        <BrandedPhoto name="engine" alt="Toyota engine inspection" />
+        <BrandedPhoto name="home" alt="Toyota Corolla in our workshop" />
         <div>
           <sup>Our location</sup>
           <h2>
@@ -323,6 +306,7 @@ export default function Website({ route, session, authenticate, logout, serviceE
     plans = site.plans;
   const list = site.services.filter((s) => s.enabled && !s.home),
     onsite = site.services.filter((s) => s.enabled && s.home);
+  const work = currentWork(site.work);
   const [menu, setMenu] = useState(false),
     [error, setError] = useState(""),
     [compare, setCompare] = useState(false);
@@ -476,24 +460,24 @@ export default function Website({ route, session, authenticate, logout, serviceE
               {register ? "Already registered? Sign in" : "New to Exotic Car Care? Create an account"}
             </a>
           </div>
-          <BrandedPhoto name="mechanic" alt="Exotic Car Care technician" />
+          <BrandedPhoto name="mechanic" alt="Technician working on a Honda City" />
         </section>
       ) : (
         <>
           <div key={route} className={"af-hero " + (home || about ? "light" : "")}>
             {home ? (
               <img
-                {...photo("pakistan")}
+                {...photo("bay")}
                 fetchPriority="high"
-                alt="Toyota Prado and Hilux Vigo at the workshop"
+                alt="Toyota Vitz in our service bay"
               />
             ) : about || door || pickup ? (
               <BrandedPhoto
-                name={about ? "mechanic" : door ? "van" : "recovery"}
+                name={about ? "mechanic" : door ? "roadside" : "alto-side"}
                 alt={hero[0]}
               />
             ) : (
-              <BrandedPhoto name={service ? "engine" : pack ? "fortuner" : contact ? "corolla" : "civic"} alt={hero[0]} />
+              <BrandedPhoto name={service ? "engine" : pack ? "wheels" : contact ? "entrance" : "interior"} alt={hero[0]} />
             )}
             <div className="af-wrap">
               <sup>{home ? "Exotic Car Care · Karachi" : hero[0]}</sup>
@@ -594,30 +578,7 @@ export default function Website({ route, session, authenticate, logout, serviceE
                 {(door ? onsite : home ? list.slice(0, 6) : list).map(
                   entry => { const {name:s, image:i, description}=entry; return (
                     <a key={s} href={serviceLink(entry)} aria-label={"View details: "+s}>
-                      {entry.heroImage ? <img src={entry.heroImage} alt="" loading="lazy"/> : i < 0 ? (
-                        <img loading="lazy" src="/images/exotic/swift-m.webp" alt="" />
-                      ) : door ? (
-                        <Photo
-                          box={["home-service", 41 + i * 195, 521, 177, 101]}
-                        />
-                      ) : [0,6,8].includes(i) ? (
-                        <img loading="lazy" src={i === 6 ? "/images/exotic/wash-m.webp" : "/images/exotic/engine-m.webp"} alt={s} />
-                      ) : i < 6 ? (
-                        <img
-                          src={"/images/services/" + pics[i] + ".webp"}
-                          alt=""
-                        />
-                      ) : (
-                        <Photo
-                          box={[
-                            "service",
-                            [45, 375, 690][i - 6],
-                            749,
-                            120,
-                            130,
-                          ]}
-                        />
-                      )}
+                      <img loading="lazy" src={serviceCard(entry)} alt="" />
                       <div>
                         <I
                           n={
@@ -666,7 +627,7 @@ export default function Website({ route, session, authenticate, logout, serviceE
           {about && (
             <>
               <section className="af-wrap af-split">
-                <BrandedPhoto name="workshop" alt="Exotic Car Care workshop" />
+                <BrandedPhoto name="interior" alt="Inside the Exotic Car Care workshop" />
                 <div>
                   <sup>Our story</sup>
                   <h2>
@@ -718,11 +679,11 @@ export default function Website({ route, session, authenticate, logout, serviceE
           {(about || door || pickup) && (
             <section className="af-wrap af-split">
               {about ? (
-                <BrandedPhoto name="engine" alt="Toyota engine inspection" />
+                <BrandedPhoto name="bay" alt="Toyota Vitz in our service bay" />
               ) : (
                 <BrandedPhoto
-                  name={door ? "polish" : "inspection"}
-                  alt={door ? "On-site detailing" : "Vehicle inspection"}
+                  name={door ? "tools" : "entrance"}
+                  alt={door ? "Our car care tools and products" : "Our workshop entrance"}
                 />
               )}
               <div>
@@ -793,15 +754,7 @@ export default function Website({ route, session, authenticate, logout, serviceE
                 <div className="af-plans">
                   {plans.map(([name, price, desc, ...items], i) => (
                     <article key={name}>
-                      <Photo
-                        box={[
-                          "service-pakage",
-                          [42, 364, 691][i],
-                          518,
-                          289,
-                          110,
-                        ]}
-                      />
+                      <BrandedPhoto name={["engine", "tools", "bay"][i % 3]} alt="" />
                       <div>
                         <h2>{name}</h2>
                         <p>{desc}</p>
@@ -845,8 +798,8 @@ export default function Website({ route, session, authenticate, logout, serviceE
           )}
           {contact && <Contact site={site} choices={choices} serviceError={serviceError} session={session} />}
           {(route === "portfolio" ||
-            (home && site.work.some((w) => w.visible))) && (
-            <Gallery work={site.work.filter((w) => w.visible)} home={home} serviceError={route === "portfolio" ? serviceError : ""} />
+            (home && work.some((w) => w.visible))) && (
+            <Gallery work={work.filter((w) => w.visible)} home={home} serviceError={route === "portfolio" ? serviceError : ""} />
           )}
           {home && (
             <>

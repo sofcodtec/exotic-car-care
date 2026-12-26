@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { pics } from "../shared/catalog";
+import { serviceCard } from "../shared/photo";
 import "./overview.css";
 
 import Icon from "../shared/Icon";
@@ -151,11 +151,7 @@ export default function Overview({
                 onClick={() => book({ service: s.name, car: current?.id })}
               >
                 <img
-                  src={
-                    [0,6,8].includes(s.image) ? (s.image === 6 ? "/images/exotic/wash-m.webp" : "/images/exotic/engine-m.webp") : pics[s.image]
-                      ? "/images/services/" + pics[s.image] + ".webp"
-                      : "/images/exotic/corolla-m.webp"
-                  }
+                  src={serviceCard(s)}
                   alt=""
                 />
                 <span>

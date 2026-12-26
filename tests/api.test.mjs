@@ -77,7 +77,7 @@ test("isolated API: role access, booking, invoicing, CMS, media and logout", asy
     const mediaPath = url.slice(5);
     assert.equal((await fetch(base + mediaPath)).status, 404);
     assert.equal((await fetch(base + "admin/" + mediaPath, { headers: { Cookie: staff } })).status, 200);
-    const image = readFileSync(new URL("../public/images/services/detailing.webp", import.meta.url));
+    const image = readFileSync(new URL("../public/images/workshop/tools.webp", import.meta.url));
     const imageUpload = await fetch(base + "admin/upload", {method:"POST",headers:{Origin:"http://127.0.0.1:5173",Cookie:staff,"Content-Type":"image/webp","X-More":"0"},body:image});
     assert.equal(imageUpload.status,200);
     const imageUrl = (await imageUpload.json()).url;

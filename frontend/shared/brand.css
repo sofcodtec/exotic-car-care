@@ -346,21 +346,21 @@ aside > .ecc-logo img {
   object-fit: cover;
 }
 .af .branded-mechanic,
-.af .branded-van {
+.af .branded-roadside {
   aspect-ratio: 16/9;
 }
-.af .af-hero > .branded-van {
+.af .af-hero > .branded-roadside {
   mask-image: linear-gradient(90deg, transparent, black 10%);
 }
-.af .af-hero > .branded-van img {
-  object-position: 12% center;
+.af .af-hero > .branded-roadside img {
+  object-position: 50% 45%;
 }
 @media (max-width: 800px) {
-  .af .af-hero > .branded-van {
+  .af .af-hero > .branded-roadside {
     mask-image: linear-gradient(transparent, black 12%);
   }
 }
-@media(min-width:801px){.af .af-hero>.branded-van{mask-image:linear-gradient(90deg,transparent,black 14%)}.af-hero:has(.branded-van) h1{text-shadow:0 1px 10px #10141688}}
+@media(min-width:801px){.af .af-hero>.branded-roadside{mask-image:linear-gradient(90deg,transparent,black 14%)}.af-hero:has(.branded-roadside) h1{text-shadow:0 1px 10px #10141688}}
 
 .ecc-editor .ecc-service-content {grid-column:1/-1; border-top:1px solid #8884; margin-top:5px; padding-top:16px;}
 .ecc-editor .ecc-service-content h2 {margin:0 0 5px;}
