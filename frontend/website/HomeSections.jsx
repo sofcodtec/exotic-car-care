@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { vehicleModels } from "../shared/catalog";
 import { photo, preloadPhoto } from "../shared/photo";
 import "./refresh.css";
 function Icon({ name }) {
@@ -98,10 +97,9 @@ export function Dropdown({ account, logout, active, onOpen }) {
 export function Vehicles({ book }) {
   const [index, set] = useState(0);
   const cards = [
-    ["Toyota Corolla", "corolla", "Plan routine oil and filter changes, brake inspections and tyre rotation for daily driving."],
-    ["Honda City", "city", "Keep your City comfortable in traffic with AC checks, wheel alignment and oil changes."],
-    ["Suzuki Alto", "alto-side", "Keep your Alto ready for the city with a battery test, fluid checks and tyre care."],
-    ["Toyota Vitz", "wheels", "Check the brakes, suspension and cooling system before your next long drive."],
+    ["Toyota", "corolla", "Routine oil and filter changes, brake inspections and tyre rotation for every Toyota."],
+    ["Honda", "city", "AC checks, wheel alignment and engine care to keep your Honda smooth in traffic."],
+    ["Suzuki", "alto-side", "Battery tests, fluid checks and tyre care to keep your Suzuki ready for the city."],
   ];
   const [model, image, copy] = cards[index];
   const section = useRef(null);
@@ -131,14 +129,14 @@ export function Vehicles({ book }) {
               aria-pressed={i === index}
               onClick={() => set(i)}
             >
-              {name.split(" ").at(-1)}
+              {name}
             </button>
           ))}
         </div>
         <h3 key={model} aria-live="polite">{model}</h3>
         <p>{copy}</p>
         <p className="also">
-          We also service the {vehicleModels.slice(0, 4).join(", ")} and more.
+          We also service Kia, Hyundai, Haval and other brands.
         </p>
         <button className="af-btn" onClick={() => book()}>
           Book a service <Icon name="north_east" />
