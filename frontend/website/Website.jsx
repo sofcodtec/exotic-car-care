@@ -89,13 +89,21 @@ import {
   choices as serviceNames,
 } from "../shared/catalog";
 import Gallery from "./Gallery";
+import Icon from "../shared/Icon";
+import MobileMenu, { MenuButton } from "../shared/MobileMenu";
 import ServiceDetail from "./ServiceDetail";
 import { serviceSlug, serviceLink } from "../shared/serviceDetails.mjs";
-function I({ n }) {
+const I = ({ n }) => <Icon name={n} />;
+const menuIcons = { home: "home", about: "garage", services: "build", doorstep: "home_repair_service", pickup: "local_shipping", portfolio: "photo_library", contact: "call" };
+// A footer column. On phones the heading opens and closes its links.
+function FootGroup({ title, children }) {
+  const [open, setOpen] = useState(false);
   return (
-    <span aria-hidden="true" className="material-symbols-outlined">
-      {n}
-    </span>
+    <div className={"foot-group " + (open ? "open" : "")}>
+      <b>{title}</b>
+      <button type="button" className="foot-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{title}<I n="expand_more" /></button>
+      <div className="foot-links">{children}</div>
+    </div>
   );
 }
 function BrandedPhoto({ name, alt }) {
@@ -373,7 +381,7 @@ export default function Website({ route, session, authenticate, logout, serviceE
           <header>
             <div className="af-wrap af-bar">
               <Brand />
-              <nav className={menu ? "open" : ""}>
+              <nav>
                 {links.map((link) =>
                   link.key === "doorstep" ? null : link.key === "services" ? (
                     <Dropdown key="services" active={service || door || detailRoute} />
@@ -396,16 +404,18 @@ export default function Website({ route, session, authenticate, logout, serviceE
                   </a>
                 )}
                 {action()}
-                <button
-                  className="af-menu"
-                  aria-label="Menu"
-                  onClick={() => setMenu(!menu)}
-                >
-                  <I n={menu ? "close" : "menu"} />
-                </button>
+                <MenuButton open={menu} onClick={() => setMenu(true)} />
               </div>
             </div>
           </header>
+          <MobileMenu open={menu} onClose={() => setMenu(false)}
+            items={Object.entries(pages).filter(([k]) => k !== "packages").map(([k, v]) => ({ href: "#" + k, label: v, icon: menuIcons[k], current: route === k || (k === "services" && detailRoute) }))}>
+            <button type="button" className="gold" onClick={() => { setMenu(false); book(); }}><I n="calendar_month" />Book Appointment</button>
+            <div className="two">
+              <a href={"tel:" + site.phone.replace(/[^\d+]/g, "")}><I n="call" />Call us</a>
+              <a href={session.email ? "#" + account : "#login"}><I n="person" />{session.email ? "My account" : "Login"}</a>
+            </div>
+          </MobileMenu>
           {site.announcement && (
             <div className="ecc-notice">{site.announcement}</div>
           )}
@@ -839,39 +849,27 @@ export default function Website({ route, session, authenticate, logout, serviceE
                   repairs. All under one roof.
                 </p>
               </div>
-              <div>
-                <b>Quick Links</b>
-                {links}
-              </div>
-              <div>
-                <b>Our Services</b>
+              <FootGroup title="Quick Links">{links}</FootGroup>
+              <FootGroup title="Our Services">
                 {list.slice(0, 6).map(s => (
                   <a key={s.name} href={serviceLink(s)}>
                     {s.name}
                   </a>
                 ))}
-              </div>
-              <div>
-                <b>Support</b>
-                <a href="#contact">Get in Touch</a>
-                <button onClick={() => book()}>Book Appointment</button>
-                <a href="#pickup">Pickup & Delivery</a>
-                <a href="#doorstep">Home Services</a>
+              </FootGroup>
+              <FootGroup title="Support">
+                <button type="button" onClick={() => book()}>Book Appointment</button>
+                <a href="#packages">Service Packages</a>
                 <a href={session.email ? "#" + account : "#login"}>
                   {session.email ? "My account" : "Login / Register"}
                 </a>
-              </div>
-              <div>
+              </FootGroup>
+              <div className="foot-contact">
                 <b>Contact Information</b>
-                <p>{site.address}</p>
-                <a href={"tel:" + site.phone}>{site.phone}</a>
-                <a href={"mailto:" + site.email}>{site.email}</a>
-                <p>{site.hours}</p>
-                {site.whatsapp && (
-                  <a href={"https://wa.me/" + site.whatsapp.replace(/\D/g, "")}>
-                    WhatsApp ↗
-                  </a>
-                )}
+                <p><I n="location_on" />{site.address}</p>
+                <a href={"tel:" + site.phone.replace(/[^\d+]/g, "")}><I n="call" />{site.phone}</a>
+                <a href={"mailto:" + site.email}><I n="mail" />{site.email}</a>
+                <p><I n="schedule" />{site.hours}</p>
               </div>
             </div>
             <div className="af-line">

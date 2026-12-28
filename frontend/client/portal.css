@@ -175,3 +175,5 @@
 .car-pic>div{display:flex;gap:16px}.client .car-pic>div button{width:auto;font-weight:700;color:var(--link);min-height:36px}
 .client .ln-tag,.client .car-pic>div small{color:var(--muted);opacity:1;background:none;padding:0;font-size:12.5px}
 .car-pic>div{align-items:center;justify-content:space-between}
+/* Phones and tablets: one menu button opens all sections. */
+@media(max-width:1159px){.client .cl-top nav.cl-wrap,.client .cl-top :is(.cl-signout,.cl-theme,.cl-avatar){display:none!important}.client .cl-top .cl-actions{gap:10px}.client .cl-top .cl-notifications>button{width:46px;height:46px;border-radius:13px;justify-content:center;background:#ffffff12;border:1px solid #ffffff40}}

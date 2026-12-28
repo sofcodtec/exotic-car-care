@@ -380,3 +380,34 @@
 .af .local-cars > img { width:100%; aspect-ratio:6/5; object-fit:cover; object-position:center; }
 .af .af-plans .branded-photo { aspect-ratio:2.4/1; }
 .af .af-cards.wide img { height:auto; aspect-ratio:1.5 !important; }
+
+/* Footer: contact lines carry an icon; on phones the link lists fold. */
+.foot-group,.foot-links{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.foot-toggle{display:none}
+.af .foot-contact :is(p,a){display:flex;align-items:flex-start;gap:9px;max-width:none}
+.af .foot-contact .material-symbols-outlined{font-size:18px;color:var(--brand);margin-top:1px}
+@media (max-width:800px){
+  .af .af-foot{grid-template-columns:minmax(0,1fr);gap:0;font-size:15px;padding-bottom:0}
+  .af .af-foot>div{gap:0}
+  .af .af-foot>div:first-child{padding-bottom:20px}
+  .af .af-foot .ecc-logo{width:160px;height:74px;margin-left:-8px}
+  .af .af-foot p{max-width:none}
+  .af .af-foot .foot-contact{order:1;gap:0;padding:4px 16px;margin-bottom:14px;border-radius:16px;background:#ffffff0f;width:100%}
+  .af .foot-contact>b{display:none}
+  .af .foot-contact :is(p,a){width:100%;align-items:center;gap:13px;min-height:50px;border-bottom:1px solid #ffffff1a}
+  .af .foot-contact :is(p,a):last-child{border:0}
+  .af .foot-contact .material-symbols-outlined{font-size:21px;margin:0}
+  .af .af-foot .foot-group{order:2;width:100%;align-items:stretch;border-bottom:1px solid #ffffff24}
+  .foot-group>b{display:none}
+  .af .foot-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;font-size:16px;font-weight:700;color:#fff;text-align:left}
+  .af .foot-toggle .material-symbols-outlined{font-size:24px;color:var(--brand);transition:transform .2s}
+  .foot-group.open .foot-toggle .material-symbols-outlined{transform:rotate(180deg)}
+  .foot-links{display:none}
+  .foot-group.open .foot-links{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding-bottom:12px}
+  .af .foot-links :is(a,button){display:flex;align-items:center;min-height:44px;text-align:left;color:#dcd8d0}
+  .af .foot-links a[aria-current]{color:var(--brand)}
+  .af footer .af-line{padding:18px 74px 6px 0;font-size:13px;color:#b9b5ad}
+  .af .af-bar .af-buttons{gap:10px}
+  .af .af-bar .af-buttons .af-outline{font-size:14px;min-height:46px;padding:0 17px;border-radius:13px;border-color:#ffffff40}
+  .af .af-bar .user-drop>button{min-height:46px;border-radius:13px}
+}

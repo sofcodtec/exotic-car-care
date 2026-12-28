@@ -7,6 +7,7 @@ import InvoiceView, { Printable } from "../shared/Invoice";
 import { Claims, NextService } from "./WorkshopCard";
 import { workshopNow } from "../shared/schedule.mjs";
 import Icon from "../shared/Icon";
+import MobileMenu, { MenuButton } from "../shared/MobileMenu";
 import { shrink } from "../shared/shrink";
 import Alerts, { AlertSettings } from "../shared/Alerts";
 import BookingForm from "./BookingForm";
@@ -23,6 +24,7 @@ const tabs = [
   "Profile",
   "Chat",
 ];
+const tabIcons = ["space_dashboard", "directions_car", "event", "history", "account_balance_wallet", "person", "forum"];
 const pages = [
   "client",
   "client/vehicles",
@@ -111,6 +113,7 @@ export default function Client({
     [taken, setTaken] = useState(null),
     [pic, setPic] = useState(undefined),
     [saving, setSaving] = useState(false),
+    [menu, setMenu] = useState(false),
     [workshop, setWorkshop] = useState({ cards: [], claims: [], invoices: [] });
   const { profile, visits, history } = data;
   // Transferred vehicles stay in the data for old invoices only.
@@ -322,14 +325,23 @@ export default function Client({
               <Icon name="logout" />
               <span>Sign out</span>
             </button>
-            <button aria-label="Toggle theme" onClick={toggleTheme}>
+            <button className="cl-theme" aria-label="Toggle theme" onClick={toggleTheme}>
               <Icon name={dark ? "light_mode" : "dark_mode"} />
             </button>
             <a className="cl-avatar" href="#client/profile">
               {initials}
             </a>
+            <MenuButton open={menu} onClick={() => setMenu(true)} dot={page !== 6 && chat?.unread > 0} />
           </div>
         </div>
+        <MobileMenu open={menu} onClose={() => setMenu(false)} person={{ initials, name: profile.name, email: session.email }}
+          items={tabs.map((t, i) => ({ href: "#" + pages[i], label: t, icon: tabIcons[i], current: i === page, badge: page !== 6 && i === 6 ? chat?.unread : 0 }))}>
+          <div className="two">
+            <button type="button" onClick={toggleTheme}><Icon name={dark ? "light_mode" : "dark_mode"} />{dark ? "Light mode" : "Dark mode"}</button>
+            <a href="#home"><Icon name="home" />Website</a>
+          </div>
+          <button type="button" className="out" onClick={logout}><Icon name="logout" />Sign out</button>
+        </MobileMenu>
         <nav className="cl-wrap">
           {tabs.map((t, i) => (
             <a
@@ -337,19 +349,7 @@ export default function Client({
               aria-current={i === page ? "page" : undefined}
               href={"#" + pages[i]}
             >
-              <Icon
-                name={
-                  [
-                    "space_dashboard",
-                    "directions_car",
-                    "event",
-                    "history",
-                    "account_balance_wallet",
-                    "person",
-                    "forum",
-                  ][i]
-                }
-              />
+              <Icon name={tabIcons[i]} />
               {t}
               {i === 6 && page !== 6 && chat?.unread > 0 && <span className="ecc-chat-badge" aria-label={chat.unread + " unread messages"}>{chat.unread}</span>}
             </a>

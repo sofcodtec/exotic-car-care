@@ -56,7 +56,7 @@ export function ChangePassword({onChanged}){
     <form onSubmit={submit} className="space-y-3">
       {[[ "currentPassword","Current password",1],["password","New password",adminArea?14:8],["confirm","Confirm new password",adminArea?14:8]].map(([name,label,min])=><label key={name} className="block text-sm font-medium">{label}<input name={name} type="password" minLength={min} maxLength={128} required className="block mt-1 w-full rounded-lg border bg-transparent py-2 px-3" autoComplete={name==="currentPassword"?"current-password":"new-password"}/></label>)}
       <p role="status" className="text-sm">{status}</p>
-      <button className="rounded-lg bg-light-primary text-light-on-primary px-4 py-2 font-semibold" disabled={busy}>{busy?"Saving…":"Change password"}</button>
+      <button className="cl-btn rounded-lg bg-light-primary text-light-on-primary px-4 py-2 font-semibold" disabled={busy}>{busy?"Saving…":"Change password"}</button>
     </form>
   </section>;
 }

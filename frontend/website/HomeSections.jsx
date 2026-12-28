@@ -1,13 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { photo, preloadPhoto } from "../shared/photo";
+import Icon from "../shared/Icon";
 import "./refresh.css";
-function Icon({ name }) {
-  return (
-    <span className="material-symbols-outlined" aria-hidden="true">
-      {name}
-    </span>
-  );
-}
 export function Dropdown({ account, logout, active, onOpen }) {
   const [open, set] = useState(false),
     ref = useRef(null);
