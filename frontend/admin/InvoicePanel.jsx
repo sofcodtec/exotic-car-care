@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { api } from "../shared/api";
 import { methods, subtotal, clientParts, total, paidOn } from "../shared/billing.mjs";
-import { choices, initialSite } from "../shared/catalog";
+import { initialSite } from "../shared/catalog";
 import { itemsTotal, splitServices, customOnly } from "../shared/schedule.mjs";
 import InvoiceView, { Printable, Dialog } from "../shared/Invoice";
 import { useAdminData, money, contactOf } from "./AdminData";
 import { useAdmin } from "./AccessContext";
 import { Icon } from "./AdminShell";
-import LineEditor, { charges, newLine, editLine, sumsOf, linesToSend } from "./LineEditor";
+import LineEditor, { charges, newLine, editLine, withCharges, sumsOf, linesToSend } from "./LineEditor";
 
 export function InvoiceDialog({ invoice, customer, close }) {
   const session = useAdmin().session;
@@ -19,11 +19,11 @@ export function InvoiceDialog({ invoice, customer, close }) {
   );
 }
 function Editor({ customer, visit, card, invoice, close, saved }) {
-  const { update } = useAdminData(), session = useAdmin().session;
+  const { update } = useAdminData();
   const [lines, setLines] = useState(() => {
-    if (invoice) return invoice.body.lines.map((l) => editLine(l));
+    if (invoice) return withCharges(invoice.body.lines.map((l) => editLine(l)));
     const approved = (card?.items || []).filter((i) => i.status === "approved");
-    if (approved.length) return approved.map((i) => editLine(i, false));
+    if (approved.length) return withCharges(approved.map((i) => editLine(i, false)));
     return splitServices(visit.service).filter((s) => s !== customOnly).map((s) => newLine("service", s)).concat(visit.service === customOnly ? [newLine("custom")] : [], [newLine("service", charges)]);
   });
   const b = invoice?.body;
@@ -50,7 +50,7 @@ function Editor({ customer, visit, card, invoice, close, saved }) {
   return (
     <form className="ad-job" onSubmit={save}>
       <strong>{invoice ? "Edit " + invoice.id : "New invoice"}</strong>
-      <LineEditor lines={lines} setLines={setLines} email={customer.profile.email} visitId={visit.id} services={choices(session.site || initialSite)} />
+      <LineEditor lines={lines} setLines={setLines} email={customer.profile.email} visitId={visit.id} />
       <div className="bill-sums">
         <div><label htmlFor="bill-discount">Discount (PKR)</label><input id="bill-discount" type="number" min="0" max={subtotal(draft) - clientParts(draft)} step="1" placeholder="0" value={form.discount} onChange={set("discount")} /></div>
         <div className="big"><span>Grand total</span><span>{money(total(draft))}</span></div>

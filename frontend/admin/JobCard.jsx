@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import { api } from "../shared/api";
 import { stages, itemsTotal } from "../shared/schedule.mjs";
 import { useAdminData, money, technicians } from "./AdminData";
-import { choices, initialSite } from "../shared/catalog";
-import { useAdmin } from "./AccessContext";
 import LineEditor, { charges, newLine, editLine, linesToSend } from "./LineEditor";
 import PickOrType from "./PickOrType";
 import JobPhotos from "./JobPhotos";
@@ -17,7 +15,7 @@ const draftOf = (card) => ({ ...card, items: [...card.items.filter((i) => i.stat
 
 // Check-in, inspection and estimate for one booking. The customer answers in the portal.
 export default function JobCard({ customer, visit, card }) {
-  const { data, update } = useAdminData(), session = useAdmin().session;
+  const { data, update } = useAdminData();
   const saved = card || blank, editable = visit.status === "Confirmed";
   const [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [done, setDone] = useState("");
   const answered = saved.items.filter((i) => i.status !== "pending"), waiting = saved.items.filter((i) => i.status === "pending");
@@ -66,8 +64,8 @@ export default function JobCard({ customer, visit, card }) {
             <label>Technician<PickOrType label="Technician" options={technicians(data)} value={draft.technician} onChange={(v) => set("technician", v)} empty="Not assigned" /></label>
             <label>Expected ready<input type="datetime-local" value={draft.ready} onChange={(e) => set("ready", e.target.value)} /></label>
           </div>
-          <div className="ad-job-lines"><strong>Quotation for the customer</strong><small>Add the parts and the work. After you save, the customer approves each line, or says that they already have the part.</small>
-            <LineEditor lines={draft.items} setLines={(items) => set("items", items)} email={customer.profile.email} visitId={visit.id} services={choices(session.site || initialSite)} />
+          <div className="ad-job-lines"><strong>Quotation for the customer</strong><small>Add the parts and write your service charges. After you save, the customer approves each line, or says that they already have the part.</small>
+            <LineEditor lines={draft.items} setLines={(items) => set("items", items)} email={customer.profile.email} visitId={visit.id} />
           </div>
           <div className="ecc-ad-actions"><button className="ecc-ad-btn primary" disabled={busy}>{busy ? "Saving…" : "Save job card"}</button><button type="button" className="ecc-ad-btn" onClick={() => setDraft(null)}>Cancel</button></div>
         </form>
